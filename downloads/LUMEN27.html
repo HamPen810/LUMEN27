@@ -808,6 +808,7 @@ display8()
 const clone10=x=>structuredClone(x), finite10=x=>typeof x==='number'&&Number.isFinite(x), clamp10=(x,a,b)=>Math.min(b,Math.max(a,x))
 const defaults10=()=>Array.from({length:48},(_,i)=>('CH '+(i+1)))
 let patch10=defaults10(),projectName10='LUMEN27',bpm10=120,redoStack10=[],restoring10=false
+let homeStartup22=true;
 let loop10={active:false,start:0,end:10},tapHistory10=[],autosaveTimer10=null,lastAutosave10='',autosaveDb10=null,autosaveFailed10=false,saveEpoch10=0
 function parseTime10(raw){
  let s=String(raw??'').trim(),neg=s.startsWith('-');if(neg)s=s.slice(1)
@@ -852,12 +853,12 @@ restore=str=>{
  scheduleSave10()
 }
 function status10(msg,bad=false){$('projectStatus10').textContent=msg;$('projectStatus10').classList.toggle('warn',bad)}
-function scheduleSave10(){if(restoring10)return;clearTimeout(autosaveTimer10);autosaveTimer10=setTimeout(autoSave10,900)}
+function scheduleSave10(){if(homeStartup22||restoring10)return;clearTimeout(autosaveTimer10);autosaveTimer10=setTimeout(autoSave10,900)}
 function db10(){if(autosaveDb10)return autosaveDb10
  autosaveDb10=new Promise((resolve,reject)=>{try{let req=indexedDB.open('Cue48Projects',1);req.onupgradeneeded=()=>req.result.createObjectStore('drafts');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);req.onblocked=()=>reject(Error('他のタブで使用中'))}catch(e){reject(e)}})
  return autosaveDb10
 }
-async function autoSave10(){
+async function autoSave10(){if(homeStartup22)return;
  const token=++saveEpoch10;let data=snapshot();if(data===lastAutosave10)return
  try{let db=await db10();await new Promise((resolve,reject)=>{let tx=db.transaction('drafts','readwrite');tx.objectStore('drafts').put({saved:Date.now(),data},'latest');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)})
  if(token===saveEpoch10){lastAutosave10=data;autosaveFailed10=false;status10('● 自動保存済み')}
@@ -992,10 +993,10 @@ const syncOrig10=sync;sync=()=>{syncOrig10();updateLabels10()}
 const prevSelect10=select;select=q=>{prevSelect10(q);updateLabels10()}
 const prevMusic10=$('music').onchange;$('music').onchange=async e=>{await prevMusic10(e);scheduleSave10()}
 for(let k of ['input','change','pointerup'])document.addEventListener(k,e=>{if(e.target.closest('#time,#desk,#settings10,#cueSheet10,#pulse,#mapFx,#pad,#capture'))scheduleSave10()},true)
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&lastAutosave10!==snapshot())autoSave10()})
-window.addEventListener('pagehide',()=>{if(lastAutosave10!==snapshot()){try{localStorage.setItem('Cue48.v10.recovery',JSON.stringify({saved:Date.now(),data:snapshot()}))}catch{}}})
+document.addEventListener('visibilitychange',()=>{if(!homeStartup22&&document.hidden&&lastAutosave10!==snapshot())autoSave10()})
+window.addEventListener('pagehide',()=>{if(!homeStartup22&&lastAutosave10!==snapshot()){try{localStorage.setItem('Cue48.v10.recovery',JSON.stringify({saved:Date.now(),data:snapshot()}))}catch{}}})
 /* Do not silently replace the starting project; offer recovery if it exists. */
-recovery10().then(r=>{if(r){lastAutosave10=snapshot();status10('↶ 前回の自動保存あり');$('projectStatus10').title='設定の「自動保存から復元」で復元できます'}else status10('● 編集中')}).catch(()=>{})
+recovery10().then(r=>{if(!homeStartup22)return;if(r){lastAutosave10=snapshot();status10('↶ 前回の自動保存あり');$('projectStatus10').title='設定の「自動保存から復元」で復元できます'}else status10('● 編集中')}).catch(()=>{})
 $("projectStatus10").addEventListener('click',loadSettings10)
 header.querySelector('strong').title='Cue48 v10 / 2026-12-27'
 updateLabels10();loopText10()
@@ -2633,10 +2634,10 @@ body[data-view13] #brand11 strong{display:block;line-height:0;max-width:151px;wi
 @media(max-width:520px){#creator20 .architecture20{grid-template-columns:1fr}#creator20 dl{grid-template-columns:95px 1fr}}
 </style>
 <dialog id="creator20" aria-labelledby="creatorTitle20">
-<header><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 120" role="img" aria-label="LUMEN27"><title>LUMEN27</title><g fill="#f7f7f8"><path d="M0 29h26v69h83v19H0z"/><path d="M131 29h26v45q0 24 38 24t38-24V29h26v47q0 44-64 44t-64-44z"/><path d="M292 29h30l45 52 45-52h30v88h-25V57l-40 46h-20l-40-46v60h-25z"/><path d="M475 29h116v19H475zm0 35h116v19H475zm0 34h116v19H475z"/><path d="M624 29h28l83 63V29h25v88h-27l-84-64v64h-25z"/><path d="M788 12q12-12 27-12 24 0 24 19 0 12-13 21l-17 12h31v13h-53V53l27-21q12-9 12-14 0-6-12-6-10 0-17 8zM850 1h50v12l-30 44h-16l31-43h-35z"/></g></svg><span>v21 · Public Preview</span></header>
+<header><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 120" role="img" aria-label="LUMEN27"><title>LUMEN27</title><g fill="#f7f7f8"><path d="M0 29h26v69h83v19H0z"/><path d="M131 29h26v45q0 24 38 24t38-24V29h26v47q0 44-64 44t-64-44z"/><path d="M292 29h30l45 52 45-52h30v88h-25V57l-40 46h-20l-40-46v60h-25z"/><path d="M475 29h116v19H475zm0 35h116v19H475zm0 34h116v19H475z"/><path d="M624 29h28l83 63V29h25v88h-27l-84-64v64h-25z"/><path d="M788 12q12-12 27-12 24 0 24 19 0 12-13 21l-17 12h31v13h-53V53l27-21q12-9 12-14 0-6-12-6-10 0-17 8zM850 1h50v12l-30 44h-16l31-43h-35z"/></g></svg><span>v22 · Public Preview</span></header>
 <h2 id="creatorTitle20">Creator</h2>
 <p>LUMEN27 は、舞台照明のシーン作成と音源に合わせたキュー編集・再生を行うPC向け照明操作ソフトです。</p>
-<dl><dt>開発</dt><dd>安田陸</dd><dt>開発支援</dt><dd>GRIT</dd><dt>公開版ビルド</dt><dd>2026年12月27日（JST）</dd><dt>バージョン</dt><dd>v21 / Public Preview</dd><dt>互換性</dt><dd>旧 Cue48 の台本JSONを読み込み可能</dd></dl>
+<dl><dt>開発</dt><dd>安田陸</dd><dt>開発支援</dt><dd>GRIT</dd><dt>公開版ビルド</dt><dd>2026年12月28日（JST）</dd><dt>バージョン</dt><dd>v22 / Public Preview</dd><dt>互換性</dt><dd>旧 Cue48 の台本JSONを読み込み可能</dd></dl>
 <h3>System architecture</h3>
 <div class="architecture20"><div><b>UI / Engine</b><small>HTML・CSS・JavaScript。48ch照明、キュー編集、タイムライン、JOG、演出をブラウザーで処理。</small></div><div><b>Audio</b><small>HTML Audio / Web Audio。ローカル音源の波形解析、時刻同期とPC音声出力。</small></div><div><b>Lighting I/O</b><small>対応ブラウザーのWeb MIDI・Web Serial。入力モニターと明示的な送信許可を分離。</small></div><div><b>Storage / CD bridge</b><small>JSON・CSV、IndexedDBとlocalStorage。任意のPython 3ローカルブリッジでTASCAM CD時刻を読取。</small></div></div>
 <p>公開版に個人の台本や音源は同梱していません。ネットワークに台本をアップロードする機能はありません。実機・設備ごとの接続は設備担当者と検証してください。正式な機材メーカー製ソフトではありません。</p>
@@ -2655,7 +2656,7 @@ originalBrand.onclick=openCreator20;
 originalBrand.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openCreator20()}};
 $('fileMenu16Panel').append(button11('creatorBtn20','Creator / アプリ情報','',openCreator20));
 act('creatorClose20',()=>$('creator20').close());
-function closeSplash20(){const s=$('splash20');s.hidden=true}
+function closeSplash20(){const s=$('splash20');s.hidden=true;window.homeAfterSplash22?.()}
 act('skipSplash20',closeSplash20);
 document.addEventListener('keydown',e=>{if(!$('splash20').hidden&&(e.key==='Escape'||e.key==='Enter'))closeSplash20()},true)
 if(matchMedia('(prefers-reduced-motion: reduce)').matches)closeSplash20();else setTimeout(closeSplash20,1900);
@@ -2747,6 +2748,248 @@ act('appendApply21',()=>{if(!editAllowed21()||!appendData21||!$('appendStart21')
  try{let x=planAppend21(appendData21,round(+$('appendStart21').value)),n=appendData21.cues.length;pause();remember();restore(JSON.stringify(x));$('appendDialog21').close();seek(cur.s);reveal();status10(n+' キューを追加しました。音源は別途指定してください。')}
  catch(err){$('appendNote21').textContent=err.message}});
 $('stepsD').querySelector('small').textContent='一定間隔で実機に保存する場合の概算。PCの直接MIDI再生は実機の999ステップ枠を使わず、台本は最大5,000キュー（録画データは別）。実機送信は事前に確認してください。';
+</script>
+
+
+
+<style>
+/* Raised, backlit hardware keys. A lit key represents a real active state, or a momentary press. */
+body :is(header,nav,footer,#zoomBar14,#groupBar14,#jogPanel,.menu16,dialog,#live,#fx,#singleConsole13) button:not(.lamp13):not(#black):not(#stop11),body label.pick{
+ --key-lit22:#d6e3ed; border-radius:4px!important;border:1px solid #777c82!important;border-bottom:3px solid #111417!important;
+ background:linear-gradient(180deg,#55595e 0%,#404449 13%,#303338 78%,#25282c 100%)!important;
+ color:#f2f3f4!important;text-shadow:0 1px 1px #151719!important;
+ box-shadow:inset 0 1px 0 #ffffff45,inset 1px 0 #ffffff15,inset -1px 0 #0005,0 2px 2px #0009!important;
+ transition:background .08s,box-shadow .08s,transform .07s;
+}
+body :is(header,nav,footer,#zoomBar14,#groupBar14,#jogPanel,.menu16,dialog,#live,#fx,#singleConsole13) button:not(.lamp13):not(#black):not(#stop11):hover:not(:disabled),body label.pick:hover{background:linear-gradient(#73787d,#45494e 17%,#32363b)!important;border-color:#a0a5ab!important;border-bottom-color:#161719!important}
+body :is(header,nav,footer,#zoomBar14,#groupBar14,#jogPanel,.menu16,dialog,#live,#fx,#singleConsole13) button.primary:not(.lamp13):not(#black):not(#stop11){background:linear-gradient(#d4d9dd,#9faab3 55%,#75828d)!important;color:#11171d!important;text-shadow:0 1px #ffffff65!important;border-color:#d1d7dc!important;border-bottom-color:#48515a!important}
+body :is(header,nav,footer,#zoomBar14,#groupBar14,#jogPanel,.menu16,dialog,#live,#fx,#singleConsole13) button.on:not(.lamp13):not(#black):not(#stop11),body :is(header,nav,footer,#zoomBar14,#groupBar14,#jogPanel,.menu16,dialog,#live,#fx,#singleConsole13) button[aria-pressed="true"]:not(.lamp13):not(#black):not(#stop11),body :is(header,nav,footer,#zoomBar14,#groupBar14,#jogPanel,.menu16,dialog,#live,#fx,#singleConsole13) button[aria-expanded="true"]:not(.lamp13):not(#black):not(#stop11){
+ background:linear-gradient(#e9f3fb,#a4bace 43%,#62829b)!important;color:#0d1720!important;text-shadow:none!important;border-color:#d6edff!important;border-bottom-color:#587890!important;
+ box-shadow:inset 0 1px 2px #fff,inset 0 0 10px #fbfdff88,0 0 10px #a8d7ff66,0 2px 2px #0008!important;
+}
+body :is(header,nav,footer,#zoomBar14,#groupBar14,#jogPanel,.menu16,dialog,#live,#fx,#singleConsole13) button:not(.lamp13):not(#black):not(#stop11):active:not(:disabled),body label.pick:active,body #desk .strip button:active:not(:disabled),body #capture .strip button:active:not(:disabled){
+ transform:translateY(1px);background:linear-gradient(#faffff,#c0d6e6 44%,#7d9bb3)!important;color:#101820!important;text-shadow:none!important;border-color:#e4f4ff!important;border-bottom-color:#5382a2!important;
+ box-shadow:inset 0 2px 5px #39597470,inset 0 0 12px #fff9,0 0 15px #a4d8ff99!important;
+}
+body[data-view13] #tabs button:not(.lamp13):not(#black):not(#stop11){background:linear-gradient(#484c50,#2a2d30)!important;border:1px solid #656a70!important;border-bottom:3px solid #121315!important;box-shadow:inset 0 1px #fff3,0 2px 2px #0008!important}
+body[data-view13] #tabs button.on:not(.lamp13):not(#black):not(#stop11){color:#15222b!important;background:linear-gradient(#e0eef8,#8caac0)!important;border-color:#bbd6e8!important;border-bottom-color:#66839a!important;box-shadow:inset 0 1px #fff,0 0 9px #b5ddff66!important}
+body #pages button.on{background:linear-gradient(#fff1bc,#e7bb5e 45%,#a17626)!important;border-color:#ffdf8c!important;border-bottom-color:#866324!important;box-shadow:inset 0 1px #fff,0 0 11px #f9cd6570!important;color:#221906!important}
+body #topActions11 #play:not(.lamp13):not(#black):not(#stop11).primary,body #live #go:not(.lamp13):not(#black):not(#stop11).primary{background:linear-gradient(#d5e8d6,#a6bca6 48%,#758c77)!important;border-color:#d0e6d3!important;border-bottom-color:#45694b!important;color:#17261a!important;box-shadow:inset 0 1px #fff8,0 2px 2px #0008!important}
+body #topActions11 #play[data-running="true"]:not(.lamp13):not(#black):not(#stop11),body #live #go[data-running="true"]:not(.lamp13):not(#black):not(#stop11){background:linear-gradient(#d5ffe2,#7ccea0 45%,#479968)!important;border-color:#c9ffdb!important;box-shadow:inset 0 1px #fff,0 0 12px #89f2b570!important;color:#0d2818!important}
+body #topActions11 :is(#black,#stop11){border:1px solid #a36870!important;border-bottom:3px solid #31141a!important;background:linear-gradient(#76515a,#482a31 20%,#362027)!important;color:#ffe3e5!important;box-shadow:inset 0 1px #ffb4be55,0 3px 2px #0008!important}
+body #topActions11 #black.on,body #topActions11 :is(#black,#stop11):active{background:linear-gradient(#ffd6d9,#f07582 45%,#97333f)!important;border-color:#ffc2c8!important;border-bottom-color:#7e2432!important;color:#2c0911!important;box-shadow:inset 0 0 9px #ffd8da90,0 0 15px #ff6d8390!important;transform:translateY(1px)}
+body #desk .bank .strip button:not(.on),body #desk #b .strip button:not(.on),body #capture .bank .strip button{background:linear-gradient(#eeeeee,#b5b5b5 10%,#9a9a9a 70%,#626262 85%,#303030)!important;border:1px solid #c1c1c1!important;border-bottom:3px solid #141414!important;color:#171717!important;text-shadow:0 1px #ffffff70!important;box-shadow:inset 0 1px #fff9,0 2px 2px #000!important}
+body #desk .bank .strip button.flashPressed22,body #capture .bank .strip button.flashPressed22{background:linear-gradient(#ffffe4,#ffe29b 50%,#dba848)!important;border-color:#ffe4a0!important;color:#2e200b!important;box-shadow:inset 0 1px #fff,0 0 13px #ffd373a0!important;transform:translateY(1px)}
+body button:disabled{opacity:.4!important;box-shadow:none!important;cursor:not-allowed!important;transform:none!important}
+@media(prefers-reduced-motion:reduce){body button{transition:none!important}}
+/* Project library: restrained, desktop-like black surface. */
+#home22{position:fixed;inset:0;margin:0;width:100%;max-width:100%;height:100%;max-height:100%;border:0!important;border-radius:0!important;background:#101113!important;color:#e7e9eb;box-shadow:none!important;padding:0;overflow:auto}
+#home22::backdrop{background:#101113}
+#home22 .homeFrame22{width:min(1160px,100%);min-height:100%;margin:auto;padding:clamp(20px,4vw,54px) clamp(18px,5vw,68px) 24px;display:flex;flex-direction:column;gap:26px}
+#home22 .homeTop22{display:flex;justify-content:space-between;align-items:center;gap:16px;padding-bottom:24px;border-bottom:1px solid #393c40}
+#home22 #homeLogo22{width:min(258px,52vw);line-height:0;display:block}
+#home22 #homeLogo22 svg{width:100%;height:auto;display:block}
+#home22 .homeVersion22{font:11px Consolas,monospace;color:#949ba2;letter-spacing:.08em;white-space:nowrap}
+#home22 .homeHead22{display:grid;grid-template-columns:1fr auto;align-items:end;gap:12px}
+#home22 .homeHead22 h1{font:500 clamp(32px,5vw,50px)/1.12 "Segoe UI","Yu Gothic UI",sans-serif;margin:0;letter-spacing:-.055em}
+#home22 .homeHead22 small{display:block;margin:4px 0 0;color:#9fa5ab;letter-spacing:.03em}
+#home22 .homeColumns22{display:grid;grid-template-columns:minmax(210px,280px) minmax(0,1fr);gap:36px;flex:1;min-height:0}
+#home22 .homeCreate22{border-right:1px solid #393c40;padding-right:30px}
+#home22 .homeCreate22 h2,#home22 .homeList22 h2{font-size:11px;letter-spacing:.13em;color:#929ba4;font-weight:600;margin:0 0 16px}
+#home22 .homeCreate22 label{display:block;font-size:12px;color:#bfc4c9;margin:12px 0 6px}
+#home22 .homeCreate22 input:not([type=file]){display:block;width:100%;font-size:14px;padding:10px 8px}
+#home22 .homeAction22{display:flex;align-items:center;justify-content:space-between;width:100%;padding:13px 12px;margin:8px 0;font-size:14px;text-align:left;min-height:46px}
+#home22 .homeAction22 svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.5}
+#home22 .homeHint22{font-size:12px;color:#969da5;margin:18px 0;line-height:1.75}
+#home22 .homeListHeader22{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #393c40;padding-bottom:12px;margin-bottom:0}
+#home22 .homeListHeader22 h2{margin:0}
+#home22 #homeSearch22{width:min(175px,40%)}
+#home22 #homeProjects22{display:flex;flex-direction:column}
+#home22 .projectRow22{padding:16px 0;border-bottom:1px solid #303237;display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+#home22 .projectTitle22{font-size:16px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#home22 .projectMeta22{font-size:11px;color:#a3aab0;line-height:1.7;overflow-wrap:anywhere}
+#home22 .projectActions22{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+#home22 .projectActions22 button{min-height:33px;padding:6px 10px;white-space:nowrap}
+#home22 .projectEmpty22{padding:40px 10px;color:#9ba3aa;text-align:center;border-bottom:1px solid #393c40}
+#home22 .homeFooter22{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:16px;border-top:1px solid #393c40;font-size:11px;color:#9ba3aa;flex-wrap:wrap}
+#home22 .homeSafe22{display:inline-flex;gap:7px;align-items:center;font:11px Consolas,monospace;letter-spacing:.06em}
+#home22 .homeSafe22:before{content:"";width:7px;height:7px;border-radius:50%;border:1px solid #8a9299;background:#363c42}
+#home22 #homeStatus22{color:#d2d8de;min-height:1.4em;margin:0;line-height:1.5;overflow-wrap:anywhere}
+#home22 #homeStatus22[data-warn="true"]{color:#e5b779}
+#brand11 #projectStatus10{display:block!important;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:151px!important;cursor:pointer}
+#brand11 #projectStatus10.warn{color:#ffb77e!important}
+#home22 #homeBack22[hidden]{display:none!important}
+@media(max-width:820px){#home22 .homeColumns22{gap:20px;grid-template-columns:200px minmax(0,1fr)}#home22 .homeCreate22{padding-right:18px}#home22 .projectRow22{grid-template-columns:1fr}.projectActions22{justify-content:flex-start!important}}
+@media(max-width:600px){#home22 .homeColumns22{grid-template-columns:1fr}#home22 .homeCreate22{border-right:none;border-bottom:1px solid #393c40;padding:0 0 16px}#home22 .homeFrame22{gap:18px}#home22 .homeTop22{padding-bottom:14px}#home22 .homeHead22 h1{font-size:34px}#home22 .homeHead22 small{font-size:11px}}
+</style>
+<dialog id="home22" aria-labelledby="homeHeading22">
+<div class="homeFrame22">
+ <div class="homeTop22"><div id="homeLogo22" aria-label="LUMEN27"></div><span class="homeVersion22">STAGE LIGHTING / V22</span></div>
+ <div class="homeHead22"><div><h1 id="homeHeading22">プロジェクト</h1><small>YOUR LIGHTING WORKSPACE</small></div><button id="homeBack22" hidden>作業中の台本へ戻る →</button></div>
+ <div class="homeColumns22">
+  <div class="homeCreate22"><h2>NEW PROJECT</h2><label for="homeName22">プロジェクト名</label><input id="homeName22" placeholder="無題の台本" maxlength="80" autocomplete="off">
+   <button class="homeAction22 primary" id="homeNew22"><span>新規プロジェクト</span><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+   <button class="homeAction22" id="homeImport22"><span>台本JSONを読み込む</span><svg viewBox="0 0 24 24"><path d="M3 7h7l2 3h9v10H3zM6 7V4h9l3 3v3"/></svg></button>
+   <input id="homeFile22" type="file" accept=".json,application/json" hidden>
+   <p class="homeHint22">プロジェクトごとに台本を端末内へ保存します。<br>編集モードで制作を再開、再生モードで本番用の画面を開けます。</p>
+   <p id="homeStatus22" role="status"></p>
+  </div>
+  <div class="homeList22"><div class="homeListHeader22"><h2 id="homeListTitle22">PROJECT LIBRARY</h2><input id="homeSearch22" type="search" placeholder="検索" aria-label="プロジェクトを検索"></div><div id="homeProjects22" aria-live="polite"></div></div>
+ </div>
+ <div class="homeFooter22"><span class="homeSafe22">MIDI OUTPUT OFF / 安全待機</span><span>端末・ブラウザー・保存場所ごとの保存 · 定期的にJSONへ書き出してください</span><button id="homeCreator22">Creator</button></div>
+</div></dialog>
+<script>
+/* Project library uses the same local IndexedDB as recovery, with separate keys.
+   An explicit project selection is required before any writes or restoration. */
+const home22=$('home22'),keyIndex22='LUMEN27.library22.index',keyProject22=id=>'LUMEN27.library22.project.'+id,keyAudio22=id=>'LUMEN27.library22.audio.'+id;
+let activeProject22=null,activeAudioName22='',audioRestoreFailed22=false,switching22=false,libraryBusy22=false,libraryDb22=null,libraryReady22=false,libraryIndex22=[],libraryQueue22=Promise.resolve(),lastKey22='',lastAudio22=null,lastEditView22=0,createId22=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+const initial22=JSON.parse(snapshot());
+const status22Base=status10;status10=(msg,bad=false)=>{status22Base(activeProject22&&!bad?'● '+projectName10:msg,bad);$('projectStatus10').title=activeProject22?projectName10+' / '+msg:msg};
+$('homeLogo22').append($('creator20').querySelector('svg').cloneNode(true));
+function homeMessage22(msg='',warn=false){$('homeStatus22').textContent=msg;$('homeStatus22').dataset.warn=String(warn)}
+function busy22(b){libraryBusy22=b;for(let el of home22.querySelectorAll('button,input'))el.disabled=b; if(!b)$('homeBack22').hidden=!activeProject22}
+function meta22(id,data,saved=Date.now(),audioName=''){
+ let x=validate10(JSON.parse(data));return {id,name:String(x.meta?.name||'無題の台本').slice(0,80),saved,count:x.cues.length,duration:x.d,audioName}
+}
+function workspace22(){return {t,scale,scrollLeft:timelineScroll14.scrollLeft,scrollTop:timelineScroll14.scrollTop,editView:view===0||view===1?view:lastEditView22}}
+async function read22(key){
+ if(!libraryDb22){if(key.startsWith('LUMEN27.library22.audio.'))return null;let v=localStorage.getItem(key);return v?JSON.parse(v):null}
+ return new Promise((res,rej)=>{let r=libraryDb22.transaction('drafts').objectStore('drafts').get(key);r.onsuccess=()=>res(r.result??null);r.onerror=()=>rej(r.error)})
+}
+async function write22(entries){
+ if(!libraryDb22){for(let [key,value] of entries)if(!key.startsWith('LUMEN27.library22.audio.'))localStorage.setItem(key,JSON.stringify(value));return}
+ return new Promise((res,rej)=>{let tx=libraryDb22.transaction('drafts','readwrite'),s=tx.objectStore('drafts');for(let [k,v] of entries){if(v===null)s.delete(k);else s.put(v,k)}tx.oncomplete=res;tx.onerror=()=>rej(tx.error||Error('保存できません'));tx.onabort=()=>rej(tx.error||Error('保存を中断しました'))})
+}
+function queue22(fn){let task=libraryQueue22.then(fn);libraryQueue22=task.catch(()=>{});return task}
+async function saveRecord22(record,file,changeAudio=true){
+ return queue22(async()=>{
+  const latest=await read22(keyIndex22),list=Array.isArray(latest)?latest.slice():[],metadata=record.meta;
+  const at=list.findIndex(p=>p.id===metadata.id);if(at<0)list.push(metadata);else list[at]=metadata;
+  let entries=[[keyProject22(metadata.id),record],[keyIndex22,list]];
+  if(changeAudio&&libraryDb22)entries.unshift([keyAudio22(metadata.id),file||null]);
+  await write22(entries);libraryIndex22=list;return record;
+ })
+}
+async function initLibrary22(){
+ if(libraryReady22)return;
+ try{libraryDb22=await db10()}catch{libraryDb22=null}
+ let list=await read22(keyIndex22);
+ if(!Array.isArray(list)){
+  // Existing v10–21 recovery is copied once. The original recovery stays intact.
+  const old=await recovery10();let legacy=null;
+  if(old?.data)try{let data=JSON.stringify(validate10(JSON.parse(old.data))),id=createId22(),meta=meta22(id,data,Number(old.saved)||Date.now());legacy={meta,data,workspace:{t:0,editView:0}}}catch{}
+  if(legacy)await saveRecord22(legacy,null,false);else{await write22([[keyIndex22,[]]]);libraryIndex22=[]}
+ }else libraryIndex22=list;
+ libraryReady22=true;
+}
+async function persistActive22(force=false){
+ if(!activeProject22||switching22||homeStartup22)return true;
+ let id=activeProject22,data=snapshot(),ws=workspace22(),file=audioFile17,signature=id+'|'+data+'|'+JSON.stringify(ws),changedAudio=file!==lastAudio22;
+ if(!force&&!changedAudio&&signature===lastKey22)return true;
+ let record={meta:meta22(id,data,Date.now(),libraryDb22&&file?file.name:audioRestoreFailed22?activeAudioName22:''),data,workspace:ws};
+ try{
+  await saveRecord22(record,file,!audioRestoreFailed22&&(changedAudio||force&&!libraryIndex22.some(p=>p.id===id)));
+  if(activeProject22===id){lastKey22=signature;lastAudio22=file;lastAutosave10=data;if(audioRestoreFailed22)status10('音源を再指定してください（照明は保存済み）',true);else if(!libraryDb22&&file)status10('音源の自動保存不可・再読み込みが必要',true);else status10('● プロジェクト保存済み')}
+  return true
+ }catch(e){if(activeProject22===id)status10('⚠ 保存不可・JSONを書き出してください',true);return false}
+}
+autoSave10=async()=>{if(homeStartup22||switching22||!activeProject22)return;await persistActive22();};
+const schedule22Base=scheduleSave10;scheduleSave10=()=>{if(homeStartup22||switching22||!activeProject22)return;schedule22Base()};
+const seek22Base=seek;seek=x=>{seek22Base(x);if(!run&&!follow)scheduleSave10()};
+const tab22Base=tab;tab=i=>{tab22Base(i);if(i===0||i===1)lastEditView22=i;scheduleSave10()};
+timelineScroll14.addEventListener('scroll',()=>{if(!run&&!follow)scheduleSave10()},{passive:true});
+const pause22Base=pause;pause=()=>{pause22Base();scheduleSave10()};
+function checkpoint22(){if(!activeProject22||homeStartup22||switching22)return;try{localStorage.setItem('LUMEN27.library22.checkpoint',JSON.stringify({id:activeProject22,saved:Date.now(),data:snapshot(),workspace:workspace22()}))}catch{}}
+window.addEventListener('pagehide',checkpoint22);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){checkpoint22();persistActive22()}});
+function applyCheckpoint22(record){
+ try{let r=JSON.parse(localStorage.getItem('LUMEN27.library22.checkpoint')||'null');
+  if(r?.id===record.meta.id&&r.saved>record.meta.saved){let data=JSON.stringify(validate10(JSON.parse(r.data)));return {...record,data,workspace:r.workspace,meta:meta22(r.id,data,r.saved,record.meta.audioName)}}
+ }catch{}return record;
+}
+function libraryRender22(){
+ let term=$('homeSearch22').value.trim().toLowerCase(),list=libraryIndex22.filter(p=>!term||p.name.toLowerCase().includes(term)).sort((a,b)=>b.saved-a.saved);
+ $('homeListTitle22').textContent='PROJECT LIBRARY / '+libraryIndex22.length;
+ let root=$('homeProjects22');root.replaceChildren();
+ if(!list.length){let text=document.createElement('div');text.className='projectEmpty22';text.textContent=term?'該当するプロジェクトがありません':'まだプロジェクトがありません。新規作成またはJSONを読み込んでください。';root.append(text)}
+ for(let p of list){
+  const row=document.createElement('div');row.className='projectRow22';row.dataset.projectId=p.id;
+  let info=document.createElement('div'),name=document.createElement('div'),details=document.createElement('div');name.className='projectTitle22';name.textContent=p.name;
+  details.className='projectMeta22';let saved=new Date(p.saved);details.textContent=(p.id===activeProject22?'作業中  ·  ':'')+p.count+' キュー  ·  '+timestamp9(p.duration)+'  ·  '+(isNaN(saved.valueOf())?'':saved.toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}))+(p.audioName?'  ·  音源あり':'');
+  info.append(name,details);let controls=document.createElement('div');controls.className='projectActions22';
+  const edit=button11('','編集','primary',()=>openProject22(p.id,'edit')),play=button11('','再生','',()=>openProject22(p.id,'play')),save=button11('','JSON','',()=>exportProject22(p.id));
+  for(let b of [edit,play,save]){b.removeAttribute('id');b.disabled=libraryBusy22}
+  edit.title='編集モードで開く';play.title='本番用の再生画面で開く（自動再生しない）';save.title='JSONを書き出す';
+  controls.append(edit,play,save);row.append(info,controls);root.append(row);
+ }
+}
+function canSwitch22(){return !audioLocked17()&&!audioLoading17&&!audioRouteBusy17}
+async function exportProject22(id){
+ try{let record=id===activeProject22?{data:snapshot(),meta:meta22(id,snapshot())}:applyCheckpoint22(await read22(keyProject22(id)));if(!record?.data)throw Error('台本が見つかりません');
+  download10(record.meta.name.replace(/[\\/:*?"<>|]/g,'_')+'.json',record.data);homeMessage22('JSONを書き出しました。音源ファイルは別に保管してください。');
+ }catch(e){homeMessage22(e.message,true)}
+}
+async function openHome22(start=false){
+ if(libraryBusy22||home22.open)return;
+ if(!start&&!canSwitch22()){alert('再生・機器接続・音源処理を停止してからホームへ戻ってください。');return}
+ closeMenu16();pause();home22.showModal();busy22(true);homeMessage22('プロジェクトを読み込んでいます…');
+ try{await initLibrary22();if(activeProject22&&!await persistActive22(true))throw Error('現在の台本を保存できません。JSONを書き出し、音源を外すか空き容量を確認してください。');homeMessage22(libraryDb22?'':'簡易保存モード：台本のみ保存。音源は開くたびに読み込んでください。',!libraryDb22)}
+ catch(e){homeMessage22(e.message,true)}
+ finally{busy22(false);libraryRender22()}
+}
+async function openProject22(id,mode='edit'){
+ if(libraryBusy22||!canSwitch22())return;
+ busy22(true);homeMessage22('プロジェクトを開いています…');
+ try{
+  if(activeProject22&&!await persistActive22(true))throw Error('現在の台本を保存できません。ホームのJSONボタンから書き出してください。');
+  let stored=await read22(keyProject22(id));if(!stored)throw Error('プロジェクトが見つかりません。');
+  const record=applyCheckpoint22(stored),parsed=validate10(JSON.parse(record.data)),savedAudio=await read22(keyAudio22(id)),ws=record.workspace||{};
+  // No sound or physical light output can start from project opening.
+  switching22=true;clearTimeout(autosaveTimer10);pause();if(audio.src)$('unloadAudio10').click();
+  activeProject22=id;activeAudioName22=record.meta.audioName||'';audioRestoreFailed22=false;lastKey22='';lastAudio22=null;homeStartup22=false;historyReset22();
+  restore(record.data);tab(0);lastEditView22=ws.editView===1?1:0;
+  let audioOk=true;
+  if(savedAudio){let f=savedAudio instanceof File?savedAudio:new File([savedAudio],record.meta.audioName||'audio');audioOk=await loadPcAudio17(f);if(audioOk){d=Math.max(d,parsed.d);lastAudio22=audioFile17}}
+  if(Number.isFinite(ws.scale)&&ws.scale>0)zoomTo14(ws.scale);
+  seek(Number.isFinite(ws.t)?ws.t:0);timelineScroll14.scrollLeft=Number.isFinite(ws.scrollLeft)?ws.scrollLeft:0;timelineScroll14.scrollTop=Number.isFinite(ws.scrollTop)?ws.scrollTop:0;
+  tab(mode==='play'?2:lastEditView22);
+  if(!audioOk){audioRestoreFailed22=true;status10('音源の復元に失敗しました。音源を再読み込みしてください。',true);}else status10('● '+record.meta.name+' を開きました');
+  switching22=false;home22.close();document.querySelector('main').inert=false;
+  await persistActive22();
+ }catch(e){homeMessage22('開けません：'+e.message,true)}
+ finally{switching22=false;busy22(false);libraryRender22()}
+}
+function historyReset22(){hist=[];redoStack10=[];backTime=null;lastEditView22=0;lastAutosave10=''}
+async function createProject22(raw,mode='edit'){
+ if(libraryBusy22||!libraryReady22)return;
+ let id=createId22(),data=JSON.stringify(validate10(raw)),record={meta:meta22(id,data),data,workspace:{t:0,editView:0}};
+ busy22(true);homeMessage22('新しいプロジェクトを保存しています…');
+ try{await saveRecord22(record,null,false)}catch(e){homeMessage22('作成できません：'+e.message,true);busy22(false);return}
+ busy22(false);libraryRender22();await openProject22(id,mode);
+}
+act('homeNew22',()=>{let data=clone10(initial22);data.meta.name=$('homeName22').value.trim()||'無題の台本';createProject22(data)});
+act('homeImport22',()=> $('homeFile22').click());
+$('homeFile22').onchange=async e=>{let file=e.target.files[0];e.target.value='';if(!file||libraryBusy22)return;try{let x=validate10(JSON.parse(await file.text()));x.meta=x.meta||{};if(!x.meta.name||x.meta.name==='LUMEN27')x.meta.name=file.name.replace(/\.json$/i,'').slice(0,80)||'読み込んだ台本';await createProject22(x)}catch(err){homeMessage22('台本を読み込めません：'+err.message,true)}};
+$('homeSearch22').oninput=libraryRender22;
+act('homeBack22',()=>{if(activeProject22&&!libraryBusy22){home22.close();document.querySelector('main').inert=false}});
+home22.addEventListener('cancel',e=>{e.preventDefault();if(activeProject22&&!libraryBusy22)$('homeBack22').click()});
+act('homeCreator22',openCreator20);
+$('fileMenu16Panel').prepend(button11('openHome22','ホーム / プロジェクト一覧','',()=>openHome22()));
+// JSON open from the workspace also creates a separate project, never overwriting the current one.
+$('file').onchange=async e=>{let f=e.target.files[0];e.target.value='';if(!f||!canSwitch22())return;try{let x=validate10(JSON.parse(await f.text()));x.meta=x.meta||{};if(!x.meta.name||x.meta.name==='LUMEN27')x.meta.name=f.name.replace(/\.json$/i,'').slice(0,80)||'読み込んだ台本';await openHome22();if(home22.open)await createProject22(x)}catch(err){alert('台本を読み込めません：'+err.message)}};
+// Fader FLASH key glow follows the actual held pointer; release never leaves a fake active key.
+for(let b of document.querySelectorAll('#desk .strip button,#capture .strip button')){
+ const clear=()=>b.classList.remove('flashPressed22');
+ b.addEventListener('pointerdown',()=>{if(!b.disabled)b.classList.add('flashPressed22')});for(let event of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(event,clear);window.addEventListener('blur',clear);
+}
+// Replacing/removing an audio file is explicit; a failed restore never deletes its saved blob.
+const loadAudio22Base=loadPcAudio17;loadPcAudio17=async file=>{let ok=await loadAudio22Base(file);if(ok&&!switching22){audioRestoreFailed22=false;activeAudioName22=file.name;await persistActive22(true)}return ok};
+const unloadAudio22Base=$('unloadAudio10').onclick;act('unloadAudio10',()=>{if(!canSwitch22())return;unloadAudio22Base();if(!switching22){audioRestoreFailed22=false;activeAudioName22='';persistActive22(true)}});
+act('recover10',async()=>{if(!activeProject22||!canSwitch22())return;try{await libraryQueue22;let r=await read22(keyProject22(activeProject22));if(!r)throw Error('このプロジェクトの自動保存はありません。');if(!confirm('このプロジェクトの保存済み台本を復元しますか？'))return;remember();restore(r.data);$('settings10').close();status10('このプロジェクトの保存済み台本を復元しました')}catch(e){$('settingsNote10').textContent=e.message}});
+$('fileMenu16').textContent='ホーム・ファイル ▾';
+document.querySelector('main').inert=true;
+window.homeAfterSplash22=()=>{if(homeStartup22&&!home22.open)openHome22(true)};
+if($('splash20').hidden)window.homeAfterSplash22();
 </script>
 
 
