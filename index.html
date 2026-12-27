@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="LUMEN27 舞台照明操作ソフト。Windows版、HTML単体版のダウンロード。"><title>LUMEN27 — Lighting Control</title>
+<style>
+:root{--black:#101113;--white:#f6f6f4;--paper:#101113;--ink:#f2f2f3;--amber:#e2b47b;--rule:#393b3e;--soft:#c2c4c7}*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:26px}
+body{margin:0;background:var(--paper);color:var(--ink);color-scheme:dark;font:16px/1.65 "Segoe UI","Yu Gothic UI",Meiryo,sans-serif}a{color:inherit}button,a{-webkit-tap-highlight-color:transparent}img{max-width:100%}h1,h2,h3,p,figure{margin:0}
+.wrap{width:min(100% - 72px,1280px);margin-inline:auto}
+header{background:var(--black);color:var(--white);border-bottom:1px solid #343538}
+.top{height:66px;display:flex;align-items:center;justify-content:space-between;gap:25px}.top-logo{width:143px;height:auto;display:block}
+nav{display:flex;align-items:center;gap:30px}nav a{text-decoration:none;font-size:14px;color:#d2d3d4}nav a:hover{color:#fff;text-decoration:underline;text-underline-offset:5px}
+.dark{background:var(--black);color:var(--white)}.hero{padding:56px 0 36px;border-bottom:1px solid #34373a}
+.hero-intro{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(250px,.65fr);gap:52px;align-items:end;padding-bottom:33px}
+.brand-label{display:flex;align-items:center;gap:10px;font:12px/1.4 "Segoe UI",sans-serif;letter-spacing:.14em;color:var(--soft);margin-bottom:26px}
+.brand-label span{color:var(--amber);font-weight:600;letter-spacing:.07em}
+h1 img{display:block;width:min(100%,570px);height:auto}
+.product-title{font-weight:500;font-size:clamp(17px,2vw,23px);color:#d9d9da;margin-top:16px;letter-spacing:.015em}
+.hero-copy{color:#c7c9ca;line-height:1.8;font-size:15px;margin-bottom:19px;max-width:36em}
+.primary{display:inline-flex;align-items:center;justify-content:space-between;gap:24px;min-width:245px;padding:15px 20px;background:var(--white);color:#151719;text-decoration:none;font-size:15px;font-weight:650;border:1px solid var(--white)}
+.primary:hover{background:var(--amber);border-color:var(--amber)}.download-icon{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.hero-version{font-size:12px;color:#a5a9ac;margin-top:10px}.minor-link{color:#dedfe0;font-size:13px;margin-top:8px;display:inline-block;text-underline-offset:4px}
+.screen{min-width:0;position:relative;border:1px solid #525459;background:#26282a}.screen img{width:100%;height:auto;display:block}
+.screen.frame{padding:6px;background:#1b1d20;box-shadow:0 18px 45px #0005}
+.caption{display:flex;justify-content:space-between;gap:16px;align-items:center;font-size:12px;color:#a4a8ad;padding-top:11px}
+.caption strong{font-size:12px;letter-spacing:.08em;color:#e0e2e4;font-weight:500}
+.light-section{padding:60px 0;border-bottom:1px solid #34373a}
+.section-head{display:flex;align-items:baseline;justify-content:space-between;gap:18px;padding-bottom:24px;border-bottom:1px solid #3e4144;margin-bottom:29px}
+.section-head h2{font-size:clamp(25px,3vw,38px);line-height:1.15;font-weight:620;letter-spacing:-.03em}
+.section-head span{font-size:13px;color:var(--amber);letter-spacing:.09em}
+.features{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(265px,.75fr);align-items:center;gap:42px}
+.features figure .screen{box-shadow:none;border:1px solid #696d71}
+.features figcaption{margin-top:9px;font-size:12px;color:#a0a5aa;text-align:right}
+.feature-copy{display:flex;flex-direction:column;gap:26px}
+.feature-copy h3{font-size:19px;color:#f1f2f3;line-height:1.5;font-weight:600;margin-bottom:9px}
+.feature-copy p{font-size:15px;color:#c4c7ca;line-height:1.8}
+.download-wrap{background:#141517;padding:58px 0 59px}
+.download-header{display:grid;grid-template-columns:1fr 1fr;align-items:end;gap:30px;margin-bottom:26px}
+.download-header h2{font-size:clamp(30px,4vw,48px);line-height:1.13;letter-spacing:-.035em;font-weight:630}
+.download-header p{font-size:14px;color:#b5b8bc;border-left:1px solid #65533e;padding-left:16px}
+.download-table{width:100%;border-collapse:collapse;text-align:left;border-top:1px solid #54585c}
+.download-table th,.download-table td{padding:15px 15px;border-bottom:1px solid #3c3f43;vertical-align:middle}
+.download-table th{font-weight:500;color:#a9adb1;font-size:13px}
+.download-table td{font-size:15px;line-height:1.55}
+.download-table td:first-child{font-weight:600}
+.download-table td:last-child{text-align:right;white-space:nowrap}
+.download-table a{display:inline-flex;align-items:center;gap:12px;border:1px solid #686b6f;background:#2d2f32;color:#f7f7f5;padding:9px 14px;text-decoration:none;font-weight:600;font-size:14px}
+.download-table a:hover{background:#45494e}.download-table a.alt{background:transparent;color:#d9dcdf}.download-table a.alt:hover{background:#303236}
+.download-table small{display:block;color:#a4a9ad;font-size:12px;font-weight:400;margin-top:4px}
+.install{display:grid;grid-template-columns:1fr 1fr;gap:38px;margin-top:30px}
+.install h3{font-size:16px;font-weight:650;margin-bottom:9px}
+.install p,.install li{font-size:14px;line-height:1.75;color:#c1c4c8}
+.install ol{padding-left:21px;margin:0}.install p{margin-top:7px}
+.notice{border-top:1px solid #44484b;margin-top:32px;padding-top:15px;font-size:13px;line-height:1.75;color:#afb1b5}
+.about{display:grid;grid-template-columns:1fr 1.1fr;gap:48px;align-items:start}
+.notice strong{color:var(--amber)}.about h2{font-weight:600;font-size:21px;margin-bottom:18px}
+.about dl{display:grid;grid-template-columns:112px 1fr;gap:11px 11px;margin:0;font-size:15px}
+.about dt{color:#a5a9ad}.about dd{margin:0}
+.about p{color:#c1c4c7;font-size:14px;line-height:1.85;margin-bottom:8px}
+footer{background:#0c0d0f;color:#a7abad;font-size:12px}.foot{padding:21px 0;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}.foot img{width:123px;height:auto}
+:focus-visible{outline:2px solid #b08250;outline-offset:4px}
+@media(max-width:900px){.wrap{width:calc(100% - 48px)}.hero-intro{gap:27px}.features{gap:25px}.hero{padding-top:42px}}
+@media(max-width:690px){.wrap{width:calc(100% - 36px)}.top{height:auto;min-height:65px;flex-wrap:wrap;padding:14px 0;gap:12px}.top-logo{width:125px}nav{gap:14px;flex-wrap:wrap}nav a{font-size:13px}.hero{padding:30px 0 22px}.hero-intro{grid-template-columns:1fr;gap:22px;padding-bottom:24px}.brand-label{margin-bottom:16px}.product-title{margin-top:13px}.primary{width:100%;min-width:0}.hero-copy{margin-bottom:15px}.caption{gap:10px}.screen.frame{padding:3px}.light-section{padding:32px 0}.features,.download-header,.install,.about{grid-template-columns:1fr;gap:23px}.section-head{margin-bottom:21px;padding-bottom:17px}.download-wrap{padding:36px 0}.download-table th,.download-table td{padding:10px 5px}.download-table td{font-size:13px}.download-table a{font-size:12px;padding:7px;gap:5px}.download-table small{font-size:11px}.download-table svg{display:none}.download-header{gap:10px}.foot{padding:17px 0}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style></head>
+<body>
+<header><div class="wrap top"><a href="#" aria-label="LUMEN27 トップ"><img class="top-logo" src="wordmark.svg" alt="LUMEN27"></a><nav aria-label="サイトナビゲーション"><a href="#features">機能</a><a href="#download">ダウンロード</a><a href="#creator">開発情報</a></nav></div></header>
+<main>
+<div class="dark"><section class="wrap hero"><div class="hero-intro"><div><div class="brand-label">STAGE LIGHTING CONTROL <span> / v20</span></div><h1><img src="wordmark.svg" alt="LUMEN27"></h1><p class="product-title">舞台照明操作ソフトウェア</p></div>
+<div><p class="hero-copy">48チャンネルの調光卓と、音源に合わせた照明キューの編集・再生を、ひとつのPCアプリに。</p><a class="primary" href="downloads/LUMEN27-Windows-v20.zip" download>Windows版をダウンロード <svg class="download-icon" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2v10m-4-4 4 4 4-4M3 13v3h12v-3"/></svg></a><p class="hero-version">無料公開プレビュー · Windows 10 / 11</p><a class="minor-link" href="downloads/LUMEN27.html" download="LUMEN27.html">インストール不要のHTML版</a></div></div>
+<figure><div class="screen frame"><img src="images/product1.png" width="1366" height="768" alt="LUMEN27の調光卓。48本のフェーダーと右側の数値モニター。"></div><figcaption class="caption"><strong>LIGHTING DESK</strong><span>調光卓 / デモ台本による操作画面</span></figcaption></figure>
+</section></div>
+<section class="light-section" id="features"><div class="wrap"><div class="section-head"><h2>操作画面</h2><span>TIMELINE</span></div>
+<div class="features"><figure><div class="screen"><img src="images/product0.png" width="1366" height="768" alt="キューのタイムラインと精密調整JOG" loading="lazy"></div><figcaption>タイムライン編集画面（デモ）</figcaption></figure>
+<div class="feature-copy"><div><h3>音に合わせて、照明を組み立てる。</h3><p>キューの配置、0.01秒単位のJOG調整、複数キューの一括編集、追加レーン、マウスでのズームと横移動。</p></div><div><h3>フェーダーを直接操作。</h3><p>48chの調光、数値モニター、レベルJOG。ローカル音源の再生時刻とキューを同期します。</p></div></div></div></div></section>
+<section id="download" class="download-wrap"><div class="wrap"><div class="download-header"><h2>Download</h2><p>公開プレビュー v20<br>Chrome / Edge 推奨 · 無料</p></div>
+<table class="download-table"><thead><tr><th>配布形式</th><th>内容</th><th>ファイル</th></tr></thead><tbody><tr><td>Windows版<small>v20 / ZIP</small></td><td>インストール・CD連携用ファイルを同梱</td><td><a href="downloads/LUMEN27-Windows-v20.zip" download>ダウンロード</a></td></tr><tr><td>HTML単体版<small>v20 / HTML</small></td><td>保存してブラウザーで開くだけ</td><td><a class="alt" href="downloads/LUMEN27.html" download="LUMEN27.html">ダウンロード</a></td></tr></tbody></table>
+<div class="install"><div><h3>Windows版の起動</h3><ol><li>ZIPをダウンロードし、すべて展開します。</li><li>Install.cmd を実行します（管理者権限は不要）。</li><li>デスクトップの LUMEN27 を開きます。</li></ol><p>署名付きEXEではなく、HTMLとWindows標準機能による配布版です。</p></div><div><h3>HTML版・旧版からの移行</h3><p>ファイルを保存して Chrome / Edge で開きます。旧Cue48で作成した台本は旧版でJSON保存してからLUMEN27で読み込んでください。CD時刻連携にはWindows版とPython 3が必要です。</p></div></div>
+<div class="notice"><strong>ご使用前に</strong>　実機の照明・音響出力は未検証です。設備担当者と低輝度で試灯し、独立した手動停止手段を確認してから本番で使用してください。機材メーカーの公式ソフトではありません。</div></div></section>
+<section id="creator" class="light-section"><div class="wrap about"><div><h2>開発情報</h2><dl><dt>開発</dt><dd>安田陸</dd><dt>開発支援</dt><dd>GRIT</dd><dt>公開版</dt><dd>v20（2026年12月27日）</dd></dl></div><div><h2>システム構成</h2><p>HTML・CSS・JavaScript / Web Audio / Web MIDI・Web Serial / JSON・CSV / IndexedDB・localStorage / Python（任意のCD時刻連携）</p><p>詳しい情報はアプリ内の左上ロゴ、Creatorから確認できます。</p></div></div></section></main>
+<footer><div class="wrap foot"><img src="wordmark.svg" alt="LUMEN27"><span>開発：安田陸　·　Public Preview v20</span></div></footer>
+</body></html>
