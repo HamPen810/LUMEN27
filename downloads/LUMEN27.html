@@ -282,11 +282,11 @@ function audition(){pause();solo=cur;seek(cur.s);$('play').click()}
 act('audition',audition)
 const raw=values
 values=(q,x)=>{
- let p=periodOf(q),v=blank(),u=x/p,j=Math.floor(u),f=u-j,arr=q.pool||[4,5,3],n=arr.length
+ let phase=x+(q.sampleOffset21||0),p=periodOf(q),v=blank(),u=phase/p,j=Math.floor(u),f=u-j,arr=q.pool||[4,5,3],n=arr.length
  function light(i,g=1){let k=arr[i%n]-1;v[k]=Math.max(v[k],g*master[+(k>=24)])}
  function random(i){let r=Math.sin((i+1)*42.127+(q.seed||1))*47356.3;return r-Math.floor(r)}
- if(q.e===3)v=x%p<p/2?out(q):v
- else if(q.e<5)v=raw(q,x)
+ if(q.e===3)v=phase%p<p/2?out(q):v
+ else if(q.e<5)v=raw(q,q.e===4?phase:x)
  else if(q.e===5)light(j)
  else if(q.e===6)light(Math.floor(random(j)*n))
  else if(q.e===7){let z=j%Math.max(1,2*n-2);light(z<n?z:2*n-2-z)}
@@ -623,7 +623,7 @@ const values7=values
 values=(q,x)=>{
  if(!q.record?.length)return values7(q,x)
  let a=q.record,i=0,j=a.length
- while(i+1<j){let m=(i+j)>>1;if(a[m][0]<=x*1000+.00001)i=m;else j=m}
+ while(i+1<j){let m=(i+j)>>1;if(a[m][0]<=(x+(q.sampleOffset21||0))*1000+.00001)i=m;else j=m}
  let g=Math.min(1,q.fadeIn?x/q.fadeIn:1,q.fadeOut?(q.l-x)/q.fadeOut:1)
  return a[i][1].map((n,k)=>n*master[+(k>=24)]/100*Math.max(0,g))
 }
@@ -823,6 +823,7 @@ function validate10(x){
   if(!validFace10(q)||!finite10(q.s)||q.s< -pre||!finite10(q.l)||q.l<.01||q.s+q.l>=86400||typeof q.n!=='string'||q.n.length>2048||!Number.isInteger(q.r)||q.r<0||q.r>15||!Number.isInteger(q.e)||q.e<0||q.e>10||!Number.isInteger(q.c)||q.c<0||q.c>=colors.length)fail()
   if(q.e===4&&(!q.blink||!validFace10(q.blink.back)||!finite10(q.blink.period)||q.blink.period<.01||q.blink.period>600||!finite10(q.blink.duty)||q.blink.duty<1||q.blink.duty>99))fail()
   for(let k of ['fadeIn','fadeOut','cycle'])if(q[k]!=null&&(!finite10(q[k])||q[k]<(k==='cycle'?.01:0)||q[k]>86400))fail()
+   if(q.sampleOffset21!=null&&(!finite10(q.sampleOffset21)||q.sampleOffset21<0||q.sampleOffset21>86399))fail()
   if(q.pool!=null&&(!Array.isArray(q.pool)||q.pool.length<1||q.pool.length>48||q.pool.some(n=>!Number.isInteger(n)||n<1||n>48)))fail()
   if(q.record!=null){
    if(!Array.isArray(q.record)||!q.record.length||q.record.length>250000)fail()
@@ -2632,10 +2633,10 @@ body[data-view13] #brand11 strong{display:block;line-height:0;max-width:151px;wi
 @media(max-width:520px){#creator20 .architecture20{grid-template-columns:1fr}#creator20 dl{grid-template-columns:95px 1fr}}
 </style>
 <dialog id="creator20" aria-labelledby="creatorTitle20">
-<header><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 120" role="img" aria-label="LUMEN27"><title>LUMEN27</title><g fill="#f7f7f8"><path d="M0 29h26v69h83v19H0z"/><path d="M131 29h26v45q0 24 38 24t38-24V29h26v47q0 44-64 44t-64-44z"/><path d="M292 29h30l45 52 45-52h30v88h-25V57l-40 46h-20l-40-46v60h-25z"/><path d="M475 29h116v19H475zm0 35h116v19H475zm0 34h116v19H475z"/><path d="M624 29h28l83 63V29h25v88h-27l-84-64v64h-25z"/><path d="M788 12q12-12 27-12 24 0 24 19 0 12-13 21l-17 12h31v13h-53V53l27-21q12-9 12-14 0-6-12-6-10 0-17 8zM850 1h50v12l-30 44h-16l31-43h-35z"/></g></svg><span>v20 · Public Preview</span></header>
+<header><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 120" role="img" aria-label="LUMEN27"><title>LUMEN27</title><g fill="#f7f7f8"><path d="M0 29h26v69h83v19H0z"/><path d="M131 29h26v45q0 24 38 24t38-24V29h26v47q0 44-64 44t-64-44z"/><path d="M292 29h30l45 52 45-52h30v88h-25V57l-40 46h-20l-40-46v60h-25z"/><path d="M475 29h116v19H475zm0 35h116v19H475zm0 34h116v19H475z"/><path d="M624 29h28l83 63V29h25v88h-27l-84-64v64h-25z"/><path d="M788 12q12-12 27-12 24 0 24 19 0 12-13 21l-17 12h31v13h-53V53l27-21q12-9 12-14 0-6-12-6-10 0-17 8zM850 1h50v12l-30 44h-16l31-43h-35z"/></g></svg><span>v21 · Public Preview</span></header>
 <h2 id="creatorTitle20">Creator</h2>
 <p>LUMEN27 は、舞台照明のシーン作成と音源に合わせたキュー編集・再生を行うPC向け照明操作ソフトです。</p>
-<dl><dt>開発</dt><dd>安田陸</dd><dt>開発支援</dt><dd>GRIT</dd><dt>公開版ビルド</dt><dd>2026年12月27日 16:45（JST）</dd><dt>バージョン</dt><dd>v20 / Public Preview</dd><dt>互換性</dt><dd>旧 Cue48 の台本JSONを読み込み可能</dd></dl>
+<dl><dt>開発</dt><dd>安田陸</dd><dt>開発支援</dt><dd>GRIT</dd><dt>公開版ビルド</dt><dd>2026年12月27日（JST）</dd><dt>バージョン</dt><dd>v21 / Public Preview</dd><dt>互換性</dt><dd>旧 Cue48 の台本JSONを読み込み可能</dd></dl>
 <h3>System architecture</h3>
 <div class="architecture20"><div><b>UI / Engine</b><small>HTML・CSS・JavaScript。48ch照明、キュー編集、タイムライン、JOG、演出をブラウザーで処理。</small></div><div><b>Audio</b><small>HTML Audio / Web Audio。ローカル音源の波形解析、時刻同期とPC音声出力。</small></div><div><b>Lighting I/O</b><small>対応ブラウザーのWeb MIDI・Web Serial。入力モニターと明示的な送信許可を分離。</small></div><div><b>Storage / CD bridge</b><small>JSON・CSV、IndexedDBとlocalStorage。任意のPython 3ローカルブリッジでTASCAM CD時刻を読取。</small></div></div>
 <p>公開版に個人の台本や音源は同梱していません。ネットワークに台本をアップロードする機能はありません。実機・設備ごとの接続は設備担当者と検証してください。正式な機材メーカー製ソフトではありません。</p>
@@ -2660,6 +2661,94 @@ document.addEventListener('keydown',e=>{if(!$('splash20').hidden&&(e.key==='Esca
 if(matchMedia('(prefers-reduced-motion: reduce)').matches)closeSplash20();else setTimeout(closeSplash20,1900);
 document.title='LUMEN27 — Lighting Control';
 </script>
+
+
+<style>
+#sampleDialog21,#appendDialog21{width:min(94vw,510px);padding:18px;max-height:90vh}
+.positionFields21{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.positionFields21 label{display:flex;flex-direction:column;gap:5px;min-width:0}
+.positionFields21 input{width:100%;min-width:0;font-variant-numeric:tabular-nums}
+#sampleNote21,#appendNote21{min-height:1.5em;color:#e1bd8d}
+#sampleTitle21,#appendSummary21{overflow-wrap:anywhere}
+#sampleOffsetInfo21{display:block;margin:5px 0 12px;line-height:1.5}
+#samplePosition21{white-space:nowrap}
+</style>
+<dialog id="sampleDialog21"><div class="cueHead10"><h2>サンプルの再生位置</h2><button id="sampleCancel21">閉じる</button></div>
+<p id="sampleTitle21"></p><div class="positionFields21">
+<label>タイムライン開始（秒）<input id="sampleStart21" type="number" step=".01" min="-10"></label>
+<label>長さ（秒）<input id="sampleLength21" type="number" step=".01" min=".01"></label>
+<label>サンプル内開始点（秒）<input id="sampleOffset21" type="number" step=".01" min="0"></label>
+<label>再生カーソル位置（内 秒）<input id="sampleSeek21" type="number" step=".01" min="0"></label></div>
+<small id="sampleOffsetInfo21"></small>
+<div class="row"><button id="sampleAtCursor21">開始をカーソルに合わせる</button><button id="sampleResetOffset21">開始点を0に戻す</button></div>
+<p id="sampleNote21" role="status"></p><div class="row"><button id="sampleGo21">適用してカーソル移動</button><span class="push"></span><button class="primary" id="sampleApply21">適用</button></div>
+<small>適用するまで変更しません。カーソル移動では音声再生・機器送信を始めません。</small></dialog>
+<dialog id="appendDialog21"><div class="cueHead10"><h2>保存した台本を追加</h2><button id="appendCancel21">閉じる</button></div>
+<p><small>JSONの照明キューを現在の台本に追加。音源の結合は行いません。実機の保存枠は使いません。</small></p>
+<label class="pick">台本JSONを選択<input id="appendFile21" type="file" accept=".json,application/json" hidden></label><p id="appendSummary21"></p>
+<div class="positionFields21"><label>追加台本の0秒位置（秒）<input id="appendStart21" type="number" step=".01"></label></div>
+<div class="row"><button id="appendAfter21">末尾に続ける</button><button id="appendCursor21">カーソルに合わせる</button></div>
+<p id="appendNote21" role="status"></p><div class="row"><span class="push"></span><button class="primary" id="appendApply21" disabled>追加する</button></div>
+<small>元の台本は残り、Undoで戻せます。競合するプリセット・マスター・CH名は勝手に置き換えません。</small></dialog>
+<script>
+/* v21: timing and append; editing never enables device output. */
+let sampleTarget21=null,appendData21=null,appendTicket21=0;
+const editAllowed21=()=>!view&&laneUnlocked18()&&!audioPending17&&!audioLoading17&&!audioTest17;
+const offsetMax21=q=>q.record?Math.min(86399,Math.floor(q.record.at(-1)[0]/10)/100):q.e>=3?86399:0;
+function openSample21(q=cur){
+ if(!editAllowed21()||!q||!cues.includes(q))return;
+ pause();closeMenu16();setAll14([q]);sampleTarget21=q;
+ $('sampleTitle21').textContent=q.n;$('sampleStart21').value=round(q.s);$('sampleLength21').value=round(q.l);
+ $('sampleOffset21').max=offsetMax21(q);$('sampleOffset21').value=q.sampleOffset21||0;$('sampleOffset21').disabled=$('sampleResetOffset21').disabled=offsetMax21(q)<=0;
+ $('sampleOffsetInfo21').textContent=q.record?'録画の途中から再生。録画末尾を越える場合は最後の状態を維持します。':q.e>=3?'点滅・チェイスの開始位相をずらします。フェードはブロックの開始・終了に従います。':'固定照明・単純フェードではサンプル内開始点は不要です。';
+ $('sampleSeek21').value=round(clamp10(t-q.s,0,Math.max(0,q.l-.01)));$('sampleNote21').textContent='';$('sampleDialog21').showModal();
+}
+function applySample21(jump=false){
+ let q=sampleTarget21;if(!editAllowed21()||!q||!cues.includes(q))return false;
+ let fields=['sampleStart21','sampleLength21','sampleOffset21','sampleSeek21'];
+ if(fields.slice(0,jump?4:3).some(k=>!$(k).value.trim())){$('sampleNote21').textContent='数値を入力してください。';return false}
+ let [s,l,o,k]=fields.map(id=>round(Number($(id).value)));if($('sampleOffset21').disabled)o=0;
+ if(![s,l,o].every(Number.isFinite)||!validPlan14([{s,l}])||o<0||o>offsetMax21(q)||(jump&&(!Number.isFinite(k)||k<0||k>=l))){$('sampleNote21').textContent='台本・サンプルの範囲内で指定してください（0.01秒単位）。';return false}
+ if(s!==q.s||l!==q.l||o!==(q.sampleOffset21||0)){remember();q.s=s;q.l=l;if(o)q.sampleOffset21=o;else delete q.sampleOffset21;groupBack14=null;draw();scheduleSave10()}
+ $('sampleDialog21').close();if(jump){pause();seek(round(s+k));reveal();display8()}return true;
+}
+act('sampleCancel21',()=> $('sampleDialog21').close());act('sampleAtCursor21',()=>{$('sampleStart21').value=round(t)});
+act('sampleResetOffset21',()=>{$('sampleOffset21').value=0});act('sampleApply21',()=>applySample21(false));act('sampleGo21',()=>applySample21(true));
+const sampleButton21=button11('samplePosition21','再生位置','',()=>openSample21());sampleButton21.title='開始・長さ・サンプル内開始点を0.01秒単位で編集';editButtons11.insertBefore(sampleButton21,editMore16);
+for(let event21 of ['dblclick','contextmenu'])root14.addEventListener(event21,e=>{let el=e.target.closest('.clip[data-cue-index]');if(el&&editAllowed21()){e.preventDefault();e.stopPropagation();openSample21(cues[+el.dataset.cueIndex])}},true);
+const tail21=()=>Math.max(0,...cues.map(q=>q.s+q.l));
+function afterPosition21(x){return Math.ceil((tail21()-Math.min(0,...x.cues.map(q=>q.s)))*100-1e-7)/100}
+function planAppend21(x,at){
+ validate10(x);if(!Number.isFinite(at))throw Error('追加位置を入力してください。');
+ if(cues.length+x.cues.length>5000)throw Error('台本の上限（5,000キュー）を超えます。');
+ let m=x.meta||{},im=m.master||[100,100],ip=m.patch||defaults10();
+ if(im.some((v,i)=>v!==master[i]))throw Error('マスター値が異なります。元の台本と同じ値にしてください。');
+ if(ip.some((v,i)=>v!==patch10[i]))throw Error('CH名が異なります。チャンネル設定を合わせてください。');
+ let mp=clone10(presets),incomingP=x.presets||{};
+ const refs=qs=>{let keys=new Set();for(let q of qs)for(let f of [q,q.e===4?q.blink.back:null])if(f&&!f.m)f.v.slice(24).forEach((v,i)=>{if(v)keys.add(f.p+'-'+(i+1))});return keys};
+ for(let k of refs(x.cues))if(!incomingP[k])throw Error('追加台本にBプリセット '+k+' がありません。');
+ for(let k of refs(cues))if(!presets[k]&&incomingP[k])throw Error('追加台本のBプリセット '+k+' が既存キューに影響するため中止しました。');
+ for(let [k,a] of Object.entries(x.presets||{})){if(mp[k]&&mp[k].some((v,i)=>v!==a[i]))throw Error('Bプリセット '+k+' が競合。既存設定を保護するため中止しました。');mp[k]=a.slice()}
+ let mn=names.slice(),src=m.lanes||Array.from({length:Math.max(...x.cues.map(q=>q.r+1))},(_,i)=>legacyLane18[i]||defaultLaneName18(i));
+ let remap=src.map((name,i)=>{let found=mn[i]===name?i:mn.indexOf(name);if(found>=0)return found;if(mn.length>=16)throw Error('レーン数が16本を超えます。');mn.push(name);return mn.length-1});
+ let incoming=x.cues.map(q=>({...clone10(q),s:Math.round((q.s+at)*1e6)/1e6,r:remap[q.r]}));
+ if(incoming.some(q=>q.s< -pre||q.s+q.l>=86400))throw Error('追加位置が台本の時間範囲を超えます。');
+ let newD=Math.max(d,Math.ceil((at+x.d)*100-1e-7)/100,...incoming.map(q=>Math.ceil((q.s+q.l)*100-1e-7)/100));
+ let project=JSON.parse(snapshot());project.cues.push(...incoming);project.presets=mp;project.d=newD;project.index=cues.length;project.meta.lanes=mn;validate10(project);return project;
+}
+function openAppend21(){if(!view&&editAllowed21()){pause();closeMenu16();appendData21=null;++appendTicket21;$('appendFile21').value='';$('appendSummary21').textContent='';$('appendStart21').value=round(tail21());$('appendApply21').disabled=true;$('appendNote21').textContent='';$('appendDialog21').showModal()}}
+$('fileMenu16Panel').append(button11('appendProject21','JSONを追加（連続台本）','',()=>{if(view!==0){if(!laneUnlocked18())return;tab(0)}openAppend21()}));
+$('appendFile21').onchange=async e=>{let f=e.target.files[0];if(!f)return;let ticket=++appendTicket21;appendData21=null;$('appendApply21').disabled=true;
+ try{let x=validate10(JSON.parse(await f.text()));if(ticket!==appendTicket21||!$('appendDialog21').open)return;appendData21=x;$('appendSummary21').textContent=f.name+' / '+x.cues.length+' キュー / '+timestamp9(x.d);$('appendStart21').value=afterPosition21(x);$('appendNote21').textContent='追加位置を確認してください。';$('appendApply21').disabled=false}
+ catch(err){if(ticket===appendTicket21){$('appendSummary21').textContent='';$('appendNote21').textContent=err.message}}};
+act('appendAfter21',()=>{if(appendData21)$('appendStart21').value=afterPosition21(appendData21)});act('appendCursor21',()=>{$('appendStart21').value=round(t)});
+act('appendCancel21',()=> $('appendDialog21').close());$('appendDialog21').addEventListener('close',()=>{++appendTicket21;appendData21=null});
+act('appendApply21',()=>{if(!editAllowed21()||!appendData21||!$('appendStart21').value.trim())return;
+ try{let x=planAppend21(appendData21,round(+$('appendStart21').value)),n=appendData21.cues.length;pause();remember();restore(JSON.stringify(x));$('appendDialog21').close();seek(cur.s);reveal();status10(n+' キューを追加しました。音源は別途指定してください。')}
+ catch(err){$('appendNote21').textContent=err.message}});
+$('stepsD').querySelector('small').textContent='一定間隔で実機に保存する場合の概算。PCの直接MIDI再生は実機の999ステップ枠を使わず、台本は最大5,000キュー（録画データは別）。実機送信は事前に確認してください。';
+</script>
+
 
 </html>
 
