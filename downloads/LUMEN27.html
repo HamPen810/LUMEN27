@@ -14,6 +14,8 @@
 const $=id=>document.getElementById(id), act=(id,f)=>$(id).onclick=f, blank=()=>Array(48).fill(0),audio=new Audio(), colors=['#345fc0','#ae405d','#277c82','#8452bd','#ad6935','#506077'],names=['ベース','フロント','アクセント','録画'];
 const pre=10,px9=x=>(x+pre)*scale
 const timestamp9=x=>{let u=Math.round(Math.abs(x)*100);return (x<0&&u?'-':'')+fmt(u/100)+'.'+String(u%100).padStart(2,'0')}
+let beat25={on:false,bar:4,zero:0,unit:1},audio25=null
+function snapTime25(x){let z=beat25.zero,p=60/bpm10*beat25.unit;return round(z+Math.round((x-z)/p)*p)}
 let cues=[],presets={},cur,t=0,d=186,scale=10,run=false,muted=false,master=[100,100],flashes={},hist=[],wave=[],epoch,port,arm=false;
 function cue(s,l,n,r,ch,c,e=0){let v=blank();ch.forEach(i=>v[i-1]=85);return {s,l,n,r,v,c,e,p:1,m:0}}
 cues=[cue(0,5,'待機',0,[],5)];cues[0].m=1;
@@ -237,7 +239,7 @@ $('fx').insertAdjacentHTML('beforeend','<div class=actions><button id=palette>CH
 let solo=null
 $('fx').insertAdjacentHTML('beforeend','<div id="fxmeter" style="grid-column:1/-1;display:flex;gap:2px;height:7px;background:#090e13"></div>')
 for(let i=1;i<=48;i++){let bar=document.createElement('div');bar.style.cssText='flex:1;background:#65efc0';bar.title='CH '+i;$('fxmeter').append(bar)}
-const periodOf=q=>q.e===4&&q.blink?q.blink.period:q.cycle||1
+const periodOf=q=>q.e>=11&&q.beats25?60/bpm10*q.beats25:q.e===4&&q.blink?q.blink.period:q.cycle||1
 function fxSync(){
  $('pattern').selectedIndex=cur.e
  let p=periodOf(cur)
@@ -252,7 +254,7 @@ function fxSync(){
 const prevSelect=select
 select=q=>{prevSelect(q);fxSync()}
 function changeFx(k,x){
- if(k==='cycle'||k==='rate'){
+ if(k==='cycle'||k==='rate'){delete cur.beats25;
  let p=k==='rate'?1/x:x
  if(cur.e===4&&cur.blink)cur.blink={...cur.blink,period:p}
  else{cur.cycle=p;if(cur.e<=2){if(cur.e===1||cur.e===2)cur[cur.e===1?'fadeIn':'fadeOut']=cur.l;cur.e=3;$('effect').selectedIndex=3}}
@@ -809,7 +811,7 @@ const clone10=x=>structuredClone(x), finite10=x=>typeof x==='number'&&Number.isF
 const defaults10=()=>Array.from({length:48},(_,i)=>('CH '+(i+1)))
 let patch10=defaults10(),projectName10='LUMEN27',bpm10=120,redoStack10=[],restoring10=false
 let homeStartup22=true;
-let loop10={active:false,start:0,end:10},tapHistory10=[],autosaveTimer10=null,lastAutosave10='',autosaveDb10=null,autosaveFailed10=false,saveEpoch10=0
+let loop10={active:false,start:0,end:10},autosaveTimer10=null,lastAutosave10='',autosaveDb10=null,autosaveFailed10=false,saveEpoch10=0
 function parseTime10(raw){
  let s=String(raw??'').trim(),neg=s.startsWith('-');if(neg)s=s.slice(1)
  let z=s.split(':');if(z.length>2||z.some(x=>!x||!/^\d+(?:\.\d+)?$/.test(x))||z.length===2&&+z[1]>=60)return NaN
@@ -821,7 +823,8 @@ function validate10(x){
  const p=x.presets||{};if(typeof p!=='object'||Array.isArray(p)||Object.entries(p).some(([k,a])=>! /^[1-4]-(?:[1-9]|1[0-9]|2[0-4])$/.test(k)||!Array.isArray(a)||a.length!==48||a.some(v=>!finite10(v)||v<0||v>100)))throw Error('プリセットが不正です')
  for(const [i,q] of x.cues.entries()){
   const fail=()=>{throw Error('キュー '+(i+1)+' の値が不正です')}
-  if(!validFace10(q)||!finite10(q.s)||q.s< -pre||!finite10(q.l)||q.l<.01||q.s+q.l>=86400||typeof q.n!=='string'||q.n.length>2048||!Number.isInteger(q.r)||q.r<0||q.r>15||!Number.isInteger(q.e)||q.e<0||q.e>10||!Number.isInteger(q.c)||q.c<0||q.c>=colors.length)fail()
+  if(!validFace10(q)||!finite10(q.s)||q.s< -pre||!finite10(q.l)||q.l<.01||q.s+q.l>=86400||typeof q.n!=='string'||q.n.length>2048||!Number.isInteger(q.r)||q.r<0||q.r>15||!Number.isInteger(q.e)||q.e<0||q.e>18||!Number.isInteger(q.c)||q.c<0||q.c>=colors.length)fail()
+  if(q.e>=11&&(!ok24(q.groups24)||(![15,17].includes(q.e)&&q.groups24.length<2)||(q.e===18&&q.groups24.length!==3)||![q.duty24,q.power24].every(v=>finite10(v)&&v>=1&&v<=100)))fail()
   if(q.e===4&&(!q.blink||!validFace10(q.blink.back)||!finite10(q.blink.period)||q.blink.period<.01||q.blink.period>600||!finite10(q.blink.duty)||q.blink.duty<1||q.blink.duty>99))fail()
   for(let k of ['fadeIn','fadeOut','cycle'])if(q[k]!=null&&(!finite10(q[k])||q[k]<(k==='cycle'?.01:0)||q[k]>86400))fail()
    if(q.sampleOffset21!=null&&(!finite10(q.sampleOffset21)||q.sampleOffset21<0||q.sampleOffset21>86399))fail()
@@ -834,20 +837,21 @@ function validate10(x){
  const meta=x.meta&&typeof x.meta==='object'?x.meta:{}
  if(meta.patch!=null&&(!Array.isArray(meta.patch)||meta.patch.length!==48||meta.patch.some(x=>typeof x!=='string'||x.length>80)))throw Error('チャンネル名称が不正です')
  if(meta.master!=null&&(!Array.isArray(meta.master)||meta.master.length!==2||meta.master.some(x=>!finite10(x)||x<0||x>100)))throw Error('マスター値が不正です')
+ if(meta.beat25&&(![4,2,1,.5,1/3,.25].includes(meta.beat25.unit)||![2,3,4,5,6,7].includes(meta.beat25.bar)||!finite10(meta.beat25.zero)))throw Error('拍設定が不正です')
  if(meta.bpm!=null&&(!finite10(meta.bpm)||meta.bpm<20||meta.bpm>300))throw Error('BPMが不正です')
  if(meta.lanes!=null&&(!Array.isArray(meta.lanes)||meta.lanes.length<1||meta.lanes.length>16||meta.lanes.some(n=>typeof n!=='string'||!n.trim()||n.length>60)||x.cues.some(q=>q.r>=meta.lanes.length)))throw Error('レーン情報が不正です')
  return x
 }
-snapshot=()=>JSON.stringify({format:'Cue48',version:10,cues,presets,d,index:cues.indexOf(cur),meta:{name:projectName10,patch:patch10,bpm:bpm10,master}})
+snapshot=()=>JSON.stringify({format:'Cue48',version:10,cues,presets,d,index:cues.indexOf(cur),meta:{name:projectName10,patch:patch10,bpm:bpm10,beat25,master}})
 const trimHist10=arr=>{let size=arr.reduce((a,s)=>a+s.length,0);while(arr.length>1&&(arr.length>70||size>24000000))size-=arr.shift().length}
 remember=()=>{if(restoring10)return;hist.push(snapshot());trimHist10(hist);redoStack10=[];scheduleSave10()}
 restore=str=>{
  let x=validate10(JSON.parse(str));let m=x.meta||{};restoring10=true
  try{
   if(follow)cancel7('台本変更');if(sender)offC();pause();cues=x.cues;presets=x.presets||{};d=x.d;cur=cues[x.index]||cues[0]
-  patch10=m.patch?m.patch.slice():defaults10();projectName10=typeof m.name==='string'?m.name.slice(0,80):'LUMEN27';bpm10=m.bpm||120;master=m.master?m.master.slice():[100,100]
+  patch10=m.patch?m.patch.slice():defaults10();projectName10=typeof m.name==='string'?m.name.slice(0,80):'LUMEN27';bpm10=m.bpm||120;beat25=m.beat25||{on:false,bar:4,zero:0,unit:1};master=m.master?m.master.slice():[100,100]
   for(let k=0;k<2;k++){let f=$('v'+(48+k));f.value=master[k];f.parentNode.querySelector('span').textContent=Math.round(master[k])+'%'}
-  loop10.active=false;$('loop10').classList.remove('on');$('loop10').textContent='ループ OFF';$('bpm10').value=bpm10
+  loop10.active=false;$('loop10').classList.remove('on');$('loop10').textContent='ループ OFF';$('bpm10').value=bpm10;resetPracticeTaps()
   backTime=null;seek(clamp10(t,-pre,d));fit();updateLabels10();renderList10()
  }finally{restoring10=false}
  scheduleSave10()
@@ -883,7 +887,7 @@ header.insertAdjacentHTML('beforeend','<button id=settingsBtn10 title="台本・
 $('budget').insertAdjacentHTML('afterend','<button id=sheetBtn10>台本一覧</button>')
 $('tools').insertAdjacentHTML('beforeend','<button id=sheetDesk10>台本一覧</button><button id=testSelected10>選択を試灯</button>')
 $('scroll').insertAdjacentHTML('afterend','')
-$('musicGrid').insertAdjacentHTML('beforeend','<div class=row id=timelineTools10><label>BPM <input type=number min=20 max=300 step=.1 id=bpm10 value=120></label><button id=tap10>TAP</button><select id=beat10 aria-label="音符"><option value=1>4分音符</option><option value=.5>8分音符</option><option value=.25>16分音符</option><option value=2>2分音符</option></select><button id=applyBeat10>周期に適用</button><span class=push></span><button id=loopStart10>IN</button><button id=loopEnd10>OUT</button><button id=loop10>ループ OFF</button><span id=loopText10>00:00–00:10</span></div>')
+$('musicGrid').insertAdjacentHTML('beforeend','<div class=row id=timelineTools10><label>BPM <input type=number min=20 max=300 step=.01 id=bpm10 value=120></label><button id=tap10 aria-describedby=tapMean10>TAP</button><select id=beat10 aria-label="音符"><option value=1>4分音符</option><option value=.5>8分音符</option><option value=.25>16分音符</option><option value=2>2分音符</option></select><button id=applyBeat10>周期に適用</button><div class=tapResult><output class=tapMean id=tapMean10 for="tap10 bpm10"></output><button type=button id=tap10Reset title="計測履歴を消して測り直す">リセット</button></div><span class=push></span><button id=loopStart10>IN</button><button id=loopEnd10>OUT</button><button id=loop10>ループ OFF</button><span id=loopText10>00:00–00:10</span></div>')
 function updateLabels10(){
  for(let j=0;j<48;j++){
   let f=$('v'+j);let desc=j<24||cur.m?patch10[j]:'PAGE '+cur.p+' B'+(j-23)
@@ -940,8 +944,41 @@ act('fillGap10',()=>{let q=ordered().find(q=>q.r===cur.r&&q.s>cur.s+.009);if(!q)
 const quote10=x=>'"'+String(x??'').replace(/"/g,'""')+'"'
 act('csv10',()=>{let rows=[['番号','開始(秒)','終了(秒)','長さ(秒)','名称','レーン','演出','設定(概要)'],...ordered().map((q,i)=>[i+1,round(q.s),round(q.s+q.l),round(q.l),q.n,names[q.r],$('effect').options[q.e]?.text,describe10(q)])];download10(fileName10()+'-台本.csv','\ufeff'+rows.map(a=>a.map(quote10).join(',')).join('\r\n'),'text/csv;charset=utf-8')})
 $('bpm10').onchange=()=>{let x=+$('bpm10').value;if(!finite10(x)||x<20||x>300){$('bpm10').value=bpm10;return}remember();bpm10=x;scheduleSave10()}
-act('tap10',()=>{let now=performance.now();if(tapHistory10.length&&now-tapHistory10.at(-1)>3000)tapHistory10=[];tapHistory10.push(now);tapHistory10=tapHistory10.slice(-6);if(tapHistory10.length<2)return
- let intervals=tapHistory10.slice(1).map((v,i)=>v-tapHistory10[i]).sort((a,b)=>a-b),med=intervals[Math.floor(intervals.length/2)],b=60000/med;if(b>=20&&b<=300){bpm10=Math.round(b*10)/10;$('bpm10').value=bpm10;scheduleSave10()}})
+// N taps span N - 1 intervals. Average their durations before converting to BPM.
+function bindTapTempo(buttonId,inputId,outputId,apply){
+ const input=$(inputId),output=$(outputId)
+ let count=0,firstTap=0
+ function reset(){
+  count=0
+  output.textContent='2回以上タップで計測開始（全タップの平均）'
+ }
+ input.addEventListener('input',reset)
+ act(buttonId+'Reset',reset)
+ act(buttonId,event=>{
+  const now=event.timeStamp
+  count++
+  if(count===1){
+   firstTap=now
+   output.textContent='1回目　次の拍でもう一度タップ'
+   return
+  }
+  const meanMs=(now-firstTap)/(count-1)
+  const bpm=round(60000/meanMs)
+  if(!Number.isFinite(bpm)||bpm<20||bpm>300){
+   output.textContent='測定範囲外（20〜300 BPM）　'+count+'回タップ'
+   return
+  }
+  input.value=bpm
+  output.textContent='平均 '+bpm.toFixed(2)+' BPM　·　'+count+'回タップ　·　'+Math.round(meanMs)+' ms/拍'
+  apply?.(bpm)
+ })
+ reset()
+ return reset
+}
+const resetPracticeTaps=bindTapTempo('tap10','bpm10','tapMean10',bpm=>{
+ bpm10=bpm
+ scheduleSave10()
+})
 act('applyBeat10',()=>{if(cur.record)return;remember();changeFx('cycle',+(60/bpm10*+$('beat10').value).toFixed(4));draw();scheduleSave10()})
 function loopText10(){$('loopText10').textContent=timestamp9(loop10.start)+' – '+timestamp9(loop10.end)}
 act('loopStart10',()=>{loop10.start=round(t);if(loop10.end<=t)loop10.end=Math.min(d,t+5);loopText10()})
@@ -951,7 +988,7 @@ const framePrev10=frame
 frame=()=>{if(run&&loop10.active&&!liveDest&&!follow&&!solo&&t>=loop10.end-.015){seek(loop10.start);if(audio.src&&t>=0&&audio.paused)playAudio9()}framePrev10()}
 function critical10(){
  let problems=[];try{validate10(JSON.parse(snapshot()))}catch(e){problems.push(e.message);return problems}
- for(let q of cues){if(q.s+q.l>d+.01)problems.push(q.n+' が台本の長さを超えています');if(previewOnly(q))problems.push(q.n+'：高速演出は本番送信不可')
+ for(let q of cues){if(q.e>=17&&!audio25)problems.push('音源を読み込んでください');if(q.s+q.l>d+.01)problems.push(q.n+' が台本の長さを超えています');if(previewOnly(q))problems.push(q.n+'：高速演出は本番送信不可')
   for(let f of [q,q.e===4?q.blink.back:null])if(f&&!f.m)f.v.slice(24).forEach((v,i)=>{if(v&&!presets[f.p+'-'+(i+1)])problems.push(q.n+'：PAGE '+f.p+' B'+(i+1)+' が未登録')})}
  return [...new Set(problems)]
 }
@@ -1153,7 +1190,7 @@ dialog::backdrop{background:#05090ddd}
   <small>PC上のプレビューから始めよう。実機への出力は自分で許可しない限りOFFです。</small>
   <div class="guideList11">
     <div class="guideRow11"><span class="guideNumber11">01</span><div><b>曲・台本を準備</b><small>「音源を開く」で曲を読み込む。前回の台本は「JSONを開く」。初めてなら新規台本へ。</small></div><button id="guideTimeline11">タイムラインへ</button></div>
-    <div class="guideRow11"><span class="guideNumber11">02</span><div><b>照明を作る</b><small>時間を押して再生位置を決め、「新しいキュー」で時刻・名前を指定。調光卓で明るさを調整。</small></div><button id="guideNew11" class="primary">新しいキュー</button></div>
+    <div class="guideRow11"><span class="guideNumber11">02</span><div><b>照明を作る</b><small>右ドラッグでタイムラインを移動。時間を押して再生位置を決め、「新しいキュー」で時刻・名前を指定。調光卓で明るさを調整。</small></div><button id="guideNew11" class="primary">新しいキュー</button></div>
     <div class="guideRow11"><span class="guideNumber11">03</span><div><b>調光・エフェクト</b><small>A/Bのフェーダーを動かすと選択中のキューに自動反映。直値は％をクリック。複数CHは一括設定。点滅・フェード等は演出を選ぶ。</small></div><button id="guideDesk11">調光卓へ</button></div>
     <div class="guideRow11"><span class="guideNumber11">04</span><div><b>プレビューと保存</b><small>再生して確認。JOGで0.01秒単位に調整し、「JSON保存」で台本を書き出す。音源は別保存。</small></div><button id="guideSave11">JSON保存</button></div>
     <div class="guideRow11"><span class="guideNumber11">05</span><div><b>実機連携とリハーサル</b><small>実機受信は「試灯・入力」から。MIDI本番出力は「本番前チェック」の後、担当者と少数CHで確認して明示的にON。</small></div><button id="guideShow11">本番へ</button></div>
@@ -1736,9 +1773,10 @@ function magnetTargets23(initial){
 }
 function lowerBound23(a,x){let lo=0,hi=a.length;while(lo<hi){let m=(lo+hi)>>>1;if(a[m]<x)lo=m+1;else hi=m}return lo}
 function magnetDelta23(initial,original,delta,resize,targets,bypass=false){
- const step=Number($('snap').value)||.01,anchor=resize?original.s+original.l:original.s;
- const gridDelta=round(Math.round((anchor+delta)/step)*step-anchor),raw=round(delta);
+ const step=beat25.on?60/bpm10*beat25.unit:Number($('snap').value)||.01,anchor=resize?original.s+original.l:original.s;
+ const gridDelta=round((beat25.on?snapTime25(anchor+delta):Math.round((anchor+delta)/step)*step)-anchor),raw=round(delta);
  const fallback={delta:boundedDelta14(initial,bypass?raw:gridDelta,resize),kind:'',time:null};
+ if(beat25.on&&!bypass)return {...fallback,kind:'beat',time:round(anchor+fallback.delta)}
  if(bypass||!clipMagnet23||!targets.edges.length)return fallback;
  let min=resize?Math.max(...initial.map(z=>.01-z.l)):Math.max(...initial.map(z=>-pre-z.s)),max=Math.min(...initial.map(z=>d-z.s-z.l));
  let pixels=Math.max(.01,scale),radius=Math.min(9/pixels,Math.max(2/pixels,step*.45)),best=null,gap=null;
@@ -1770,7 +1808,8 @@ function clearMagnet23(){document.getElementById('magnetGuide23')?.remove()}
 function showMagnet23(hit){
  clearMagnet23();if(!hit.kind||!Number.isFinite(hit.time))return;
  let line=el11('div','magnetGuide23');line.id='magnetGuide23';line.style.left=(108+px9(hit.time))+'px';
- let label=el11('span','',hit.kind==='edge'?'CLIP  '+timestamp9(hit.time):'GAP  '+hit.interval.toFixed(2)+' s');
+ const caption=hit.kind==='beat'?'BEAT  ':'CLIP  '
+ const label=el11('span','',hit.kind==='gap'?'GAP  '+hit.interval.toFixed(2)+' s':caption+timestamp9(hit.time));
  line.append(label);root14.append(line)
 }
 
@@ -1846,6 +1885,7 @@ const displayOld14=display8;display8=()=>{displayOld14();if(arr14().length>1&&mo
 const jBackOld14=$('jBack').onclick;act('jBack',()=>{if(groupBack14&&arr14().length>1&&mode8()!==2){remember();for(let z of groupBack14)if(cues.includes(z.q)){z.q.s=z.s;z.q.l=z.l}groupBack14=null;draw();scheduleSave10();return}jBackOld14()})
 const keyOld14=document.onkeydown
 document.onkeydown=e=>{if(!view&&!follow&&!document.querySelector('dialog[open]')&&!['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)){
+ if(beat25.on&&!e.altKey&&['ArrowLeft','ArrowRight'].includes(e.key)&&e.target!==wheel8&&inEdit14()){e.preventDefault();let inc=60/bpm10*beat25.unit*(e.key==='ArrowLeft'?-1:1);remember();setPos14(map14(),round(snapTime25(cur.s+inc)-cur.s));draw();scheduleSave10();return}
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='a'){e.preventDefault();setAll14(cues);return}
  if(e.key==='Escape'&&!run&&!liveDest&&!sender){multiMode14=false;clearSelection14();return}
  if(['ArrowLeft','ArrowRight'].includes(e.key)&&arr14().length>1){e.preventDefault();let dt=(e.key==='ArrowLeft'?-1:1)*(e.altKey?.01:+$('snap').value);let z=boundedDelta14(map14(),dt);if(z){remember();setPos14(map14(),z);groupBack14=null;draw();scheduleSave10()}return}
@@ -1916,7 +1956,7 @@ body[data-view13="1"] #desk .side,#jogPanel{background:linear-gradient(112deg,#6
 /* Mouse-only timeline navigation: wheel zoom, middle drag, optional hand tool, overview bar. */
 let handMode15=false,wheelPan15=false,drag15=null,navDrag15=null,suppressPanClick15=0
 let navControls15=el11('div');navControls15.id='navControls15'
-navControls15.innerHTML='<button id="wheelMode15" title="ホイールの動作を切替（Ctrlでズーム、Shiftで横移動）" aria-pressed="false">ホイール：拡大</button><button id="hand15" title="手のひらツール：左ドラッグで横移動（ホイールボタンでも常時移動可）" aria-pressed="false">✋ 移動</button><div id="navMap15" tabindex="0" role="slider" aria-label="タイムライン全体の表示位置" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" title="全体ナビ：枠をドラッグして横移動、空き部分クリックでジャンプ"><div id="navCues15"></div><div id="navView15"></div></div>'
+navControls15.innerHTML='<button id="wheelMode15" title="ホイールの動作を切替（Ctrlでズーム、Shiftで横移動）" aria-pressed="false">ホイール：拡大</button><button id="hand15" title="右ドラッグでタイムラインを移動。手のひらツールでは左ドラッグ、中ボタンではいつでも横移動" aria-pressed="false">✋ 移動</button><div id="navMap15" tabindex="0" role="slider" aria-label="タイムライン全体の表示位置" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" title="全体ナビ：枠をドラッグして横移動、空き部分クリックでジャンプ"><div id="navCues15"></div><div id="navView15"></div></div>'
 zbar14.querySelector('small')?.remove();zbar14.append(navControls15)
 const navMap15=$('navMap15'),navView15=$('navView15')
 function panLimit15(){return Math.max(0,timelineScroll14.scrollWidth-timelineScroll14.clientWidth)}
@@ -1938,13 +1978,44 @@ timelineScroll14.addEventListener('wheel',wheel15,{passive:false})
 act('hand15',()=>{handMode15=!handMode15;timelineScroll14.dataset.hand15=String(handMode15);$('hand15').classList.toggle('on',handMode15);$('hand15').setAttribute('aria-pressed',String(handMode15))})
 act('wheelMode15',()=>{wheelPan15=!wheelPan15;$('wheelMode15').textContent=wheelPan15?'ホイール：移動':'ホイール：拡大';$('wheelMode15').classList.toggle('on',wheelPan15);$('wheelMode15').setAttribute('aria-pressed',String(wheelPan15))})
 timelineScroll14.addEventListener('pointerdown',e=>{
- if(view||!(e.button===1||(e.button===0&&handMode15))||e.target===timelineScroll14){suppressPanClick15=0;return}
+ const right=e.button===2
+ if(view||!(right||e.button===1||(e.button===0&&handMode15))||e.target===timelineScroll14){suppressPanClick15=0;return}
  e.preventDefault();e.stopImmediatePropagation();suppressPanClick15=performance.now()+500
- drag15={id:e.pointerId,x:e.clientX,left:timelineScroll14.scrollLeft};timelineScroll14.dataset.drag15='true';try{timelineScroll14.setPointerCapture(e.pointerId)}catch{}
+ const clip=right?e.target.closest('.clip[data-cue-index]'):null
+ drag15={id:e.pointerId,x:e.clientX,y:e.clientY,left:timelineScroll14.scrollLeft,top:timelineScroll14.scrollTop,
+         right,moved:false,cue:clip?cues[+clip.dataset.cueIndex]:null}
+ timelineScroll14.dataset.drag15='true'
+ try{timelineScroll14.setPointerCapture(e.pointerId)}catch{}
 },true)
-timelineScroll14.addEventListener('pointermove',e=>{if(!drag15||e.pointerId!==drag15.id)return;e.preventDefault();e.stopImmediatePropagation();panTo15(drag15.left+drag15.x-e.clientX)},true)
-function endPan15(e){if(!drag15||e.pointerId!==drag15.id)return;drag15=null;timelineScroll14.dataset.drag15='false';suppressPanClick15=performance.now()+500;e.preventDefault();e.stopImmediatePropagation()}
+timelineScroll14.addEventListener('pointermove',e=>{
+ const pan=drag15
+ if(!pan||e.pointerId!==pan.id)return
+ e.preventDefault();e.stopImmediatePropagation()
+ const dx=pan.x-e.clientX,dy=pan.y-e.clientY
+ if(pan.right&&!pan.moved&&Math.hypot(dx,dy)<4)return
+ pan.moved=true
+ timelineScroll14.scrollLeft=pan.left+dx
+ if(pan.right)timelineScroll14.scrollTop=pan.top+dy
+},true)
+function endPan15(e){
+ const pan=drag15
+ if(!pan||e.pointerId!==pan.id)return
+ drag15=null;timelineScroll14.dataset.drag15='false';suppressPanClick15=performance.now()+500
+ e.preventDefault();e.stopImmediatePropagation()
+ if(e.type==='pointerup'&&pan.cue&&!pan.moved&&Math.hypot(e.clientX-pan.x,e.clientY-pan.y)<4)openSample21(pan.cue)
+}
 for(let event of ['pointerup','pointercancel','lostpointercapture'])timelineScroll14.addEventListener(event,endPan15,true)
+// A context menu may fire on press or release. Only pointerup can confirm a stationary right-click.
+timelineScroll14.addEventListener('contextmenu',e=>{
+ if(view||(!drag15?.right&&e.button!==2))return
+ e.preventDefault();e.stopImmediatePropagation()
+},true)
+window.addEventListener('blur',()=>{
+ if(!drag15)return
+ const id=drag15.id
+ drag15=null;timelineScroll14.dataset.drag15='false'
+ if(timelineScroll14.hasPointerCapture(id))timelineScroll14.releasePointerCapture(id)
+})
 timelineScroll14.addEventListener('click',e=>{if(handMode15||performance.now()<suppressPanClick15){e.preventDefault();e.stopImmediatePropagation()}},true)
 timelineScroll14.addEventListener('auxclick',e=>{if(e.button===1){e.preventDefault();e.stopImmediatePropagation()}},true)
 navMap15.addEventListener('pointerdown',e=>{
@@ -2066,7 +2137,12 @@ dialog small,dialog label,.wizFields11 label,.guideRow11 small,#channelMap10 lab
 .menu16 hr{border:0;border-top:1px solid #686868;margin:3px 0}
 .menu16 #timelineTools10{display:flex;align-items:center;gap:5px;flex-wrap:wrap;border:0;padding:0;max-width:355px;background:transparent;box-shadow:none}
 .menu16 #timelineTools10>.push{display:none}
-.menu16 #timelineTools10 input{width:60px}
+.menu16 #timelineTools10 input{width:76px}
+.tapMean{display:block;min-width:0;font-size:12px;line-height:1.5;font-variant-numeric:tabular-nums;color:#93ecd6}
+.tapResult{display:flex;align-items:center;gap:6px;justify-content:space-between}
+#timelineTools10 .tapResult{flex-basis:100%}
+.tapResult .tapMean{white-space:normal;overflow-wrap:anywhere}
+#meter25 .tapResult button,.tapResult button{width:auto;flex:none}
 .menu16 #loopText10{font:11px Consolas,monospace;color:#dedede}
 .menu16 #ports,.menu16 #group{max-width:100%}
 .more16{white-space:nowrap}
@@ -2097,11 +2173,12 @@ let navTools16=menu16('timelineMore16','その他 ▾','TIMELINE / 補助操作'
 $('back').textContent='◀ 前の範囲';$('forward').textContent='次の範囲 ▶';timelineNav11.append(navTools16)
 let trackTools16=$('timelineTools10');let practice16=menu16('practice16','練習・BPM ▾','REHEARSAL / テンポと練習ループ',[trackTools16]);for(let b of trackTools16.querySelectorAll('button'))b.dataset.keepMenu16='true'
 timelineNav11.append(practice16)
+practice16.addEventListener('click',()=>{if(openMenu16?.button===practice16)resetPracticeTaps()})
 let observer16=new MutationObserver(()=>{practice16.textContent=loop10.active?'練習ループ ON ▾':'練習・BPM ▾';practice16.classList.toggle('on',!!loop10.active)})
 observer16.observe($('loop10'),{attributes:true,childList:true,subtree:true})
 let groupExtra16=menu16('selectionMore16','選択 ▾','REGION / 選択方法',[$('selectAll14'),$('selectLane14')])
 gbar14.querySelector('.gControls14').insertBefore(groupExtra16,$('clearSelection14'))
-let editMore16=menu16('editMore16','編集 ▾','CUE / 追加操作',[$('blink'),$('newC'),$('add')]);editButtons11.insertBefore(editMore16,$('copy'))
+let editMore16=menu16('editMore16','演出・編集 ▾','CUE / 追加操作',[$('blink'),$('newC'),$('add')]);editButtons11.insertBefore(editMore16,$('copy'))
 $('copy').textContent='複製';$('del').textContent='削除'
 /* Mixer: one compact row, all 48 faders stay available. */
 let consoleNav16=desk.querySelector('nav');consoleNav16.id='consoleNav16'
@@ -2226,7 +2303,7 @@ async function loadPcAudio17(file){
   for(let i=0;i<x.length;){let h=0,end=Math.min(x.length,i+step);for(;i<end;i++)h=Math.max(h,Math.abs(x[i]));nextWave.push(h)}
   // Validate before replacing the old file or changing the cue list.
   if(token!==audioLoadToken17||audioLocked17())return false
-  let old=audio.src;audioReady17=false;resetAudioCheck17();audioFile17=file;audio.src=URL.createObjectURL(file);if(old.startsWith('blob:'))URL.revokeObjectURL(old)
+  let old=audio.src;audioReady17=false;resetAudioCheck17();audioFile17=file;audio25=analyze25(buf);audio.src=URL.createObjectURL(file);if(old.startsWith('blob:'))URL.revokeObjectURL(old)
   $('source').textContent=file.name;d=Math.max(buf.duration,...cues.map(q=>q.s+q.l));wave=nextWave;t=0;fit();audio.load();scheduleSave10()
   sndMsg17('音源を読み込みました。出力先を選び、試聴で音響卓から音が出るか確認してください。');return true
  }catch(err){sndMsg17('音源を読み込めませんでした。既存音源・台本は変更していません。 '+(err?.message||''));return false}
@@ -2234,7 +2311,7 @@ async function loadPcAudio17(file){
 }
 $('music').onchange=async e=>{let file=e.target.files[0];e.target.value='';if(file){let ok=await loadPcAudio17(file);if(!ok&&!audioDialog17.open)openAudio17(false);else if(ok&&!audioDialog17.open)status10('PC音源 読込完了')}}
 let unload17Base=$('unloadAudio10').onclick
-act('unloadAudio10',()=>{if(audioLocked17()||audioLoading17)return;audioLoadToken17++;unload17Base();audioFile17=null;audioReady17=false;resetAudioCheck17();sndMsg17('音源を外しました。台本はそのままです。');updateAudio17()})
+act('unloadAudio10',()=>{if(audioLocked17()||audioLoading17)return;audioLoadToken17++;unload17Base();audio25=null;audioFile17=null;audioReady17=false;resetAudioCheck17();sndMsg17('音源を外しました。台本はそのままです。');updateAudio17()})
 function routeLabel17(id,label){if(!id)return 'Windowsの既定の出力先';return label||'選択した音声出力先'}
 async function refreshAudioRoutes17(){
  if(audioRouteBusy17||audioLocked17()||audioLoading17)return false;audioRouteBusy17=true;updateAudio17()
@@ -2386,7 +2463,7 @@ function layoutRegions18(){
   function place(){if(!group.length)return;let ends=[];let allocated=[];for(let q of group){let k=ends.findIndex(end=>end<=q.s+1e-8);if(k<0){k=ends.length;ends.push(q.s+q.l)}else ends[k]=q.s+q.l;allocated.push({q,k})}max=Math.max(max,ends.length);for(let {q,k} of allocated){let e=clipMap.get(q);if(e){let ratio=100/ends.length;e.style.top=(ratio*k+ratio*.08)+'%';e.style.height=(ratio*.84)+'%';e.style.zIndex=q===cur?'4':'2'}}group=[]}
   for(let q of list.sort((a,b)=>a.s-b.s||a.l-b.l)){if(q.s>=last-1e-8&&group.length){place();last=-Infinity}group.push(q);last=Math.max(last,q.s+q.l)}place();counts[i]=Math.max(90,max*43)
  })
- let min=27+50+counts.reduce((a,b)=>a+b,0);root14.style.minHeight='max(100%, '+min+'px)';root14.style.gridTemplateRows='27px 50px '+counts.map(n=>'minmax('+n+'px,1fr)').join(' ')
+ let min=(beat25.on?42:27)+50+counts.reduce((a,b)=>a+b,0);root14.style.minHeight='max(100%, '+min+'px)';root14.style.gridTemplateRows=(beat25.on?'42px 50px ':'27px 50px ')+counts.map(n=>'minmax('+n+'px,1fr)').join(' ')
 }
 const snapshot18Base=snapshot;snapshot=()=>{let obj=JSON.parse(snapshot18Base());obj.meta.lanes=names.slice();return JSON.stringify(obj)}
 const restore18Base=restore;restore=str=>{
@@ -2686,7 +2763,7 @@ body[data-view13] #brand11 strong{display:block;line-height:0;max-width:151px;wi
 <header><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 120" role="img" aria-label="LUMEN27"><title>LUMEN27</title><g fill="#f7f7f8"><path d="M0 29h26v69h83v19H0z"/><path d="M131 29h26v45q0 24 38 24t38-24V29h26v47q0 44-64 44t-64-44z"/><path d="M292 29h30l45 52 45-52h30v88h-25V57l-40 46h-20l-40-46v60h-25z"/><path d="M475 29h116v19H475zm0 35h116v19H475zm0 34h116v19H475z"/><path d="M624 29h28l83 63V29h25v88h-27l-84-64v64h-25z"/><path d="M788 12q12-12 27-12 24 0 24 19 0 12-13 21l-17 12h31v13h-53V53l27-21q12-9 12-14 0-6-12-6-10 0-17 8zM850 1h50v12l-30 44h-16l31-43h-35z"/></g></svg><span>v23 · Public Preview</span></header>
 <h2 id="creatorTitle20">Creator</h2>
 <p>LUMEN27 は、舞台照明のシーン作成と音源に合わせたキュー編集・再生を行うPC向け照明操作ソフトです。</p>
-<dl><dt>開発</dt><dd>安田陸</dd><dt>開発支援</dt><dd>GRIT</dd><dt>公開版ビルド</dt><dd>2026年12月29日（JST）</dd><dt>バージョン</dt><dd>v23 / Public Preview</dd><dt>互換性</dt><dd>旧 Cue48 の台本JSONを読み込み可能</dd></dl>
+<dl><dt>開発</dt><dd>安田陸</dd><dt>開発支援</dt><dd>GRIT</dd><dt>ベース版</dt><dd>v26</dd><dt>バージョン</dt><dd>v27 / Public Preview</dd><dt>互換性</dt><dd>旧 Cue48 の台本JSONを読み込み可能</dd></dl>
 <h3>System architecture</h3>
 <div class="architecture20"><div><b>UI / Engine</b><small>HTML・CSS・JavaScript。48ch照明、キュー編集、タイムライン、JOG、演出をブラウザーで処理。</small></div><div><b>Audio</b><small>HTML Audio / Web Audio。ローカル音源の波形解析、時刻同期とPC音声出力。</small></div><div><b>Lighting I/O</b><small>対応ブラウザーのWeb MIDI・Web Serial。入力モニターと明示的な送信許可を分離。</small></div><div><b>Storage / CD bridge</b><small>JSON・CSV、IndexedDBとlocalStorage。任意のPython 3ローカルブリッジでTASCAM CD時刻を読取。</small></div></div>
 <p>公開版に個人の台本や音源は同梱していません。ネットワークに台本をアップロードする機能はありません。実機・設備ごとの接続は設備担当者と検証してください。正式な機材メーカー製ソフトではありません。</p>
@@ -2873,7 +2950,7 @@ body button:disabled{opacity:.4!important;box-shadow:none!important;cursor:not-a
 </style>
 <dialog id="home22" aria-labelledby="homeHeading22">
 <div class="homeFrame22">
- <div class="homeTop22"><div id="homeLogo22" aria-label="LUMEN27"></div><span class="homeVersion22">STAGE LIGHTING / V23</span></div>
+ <div class="homeTop22"><div id="homeLogo22" aria-label="LUMEN27"></div><span class="homeVersion22">STAGE LIGHTING / V27</span></div>
  <div class="homeHead22"><div><h1 id="homeHeading22">プロジェクト</h1><small>YOUR LIGHTING WORKSPACE</small></div><button id="homeBack22" hidden>作業中の台本へ戻る →</button></div>
  <div class="homeColumns22">
   <div class="homeCreate22"><h2>NEW PROJECT</h2><label for="homeName22">プロジェクト名</label><input id="homeName22" placeholder="無題の台本" maxlength="80" autocomplete="off">
@@ -3057,7 +3134,255 @@ window.addEventListener('blur',clearMagnet23);
 document.title='LUMEN27 v23 — Lighting Control';
 </script>
 
+<style>
+#studio24{width:min(94vw,660px);max-height:94dvh;overflow:auto;padding:18px;background:#171c25;color:#e6ecf6;border:1px solid #515e70;border-radius:10px}
+#studio24::backdrop{background:#030711bd}#studio24 .line24{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#studio24 p{font-size:13px;line-height:1.6;color:#c1cad7;margin:9px 0}
+#studio24 .fields24{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#studio24 label{display:grid;gap:4px;font-size:12px}#studio24 input,#studio24 select{width:100%;min-width:0;padding:7px}
+#studio24 #bank24{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:8px 0}
+#bank24 button{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:6px 1px;font-size:11px}
+#bank24 button.active24{background:#304f4b;color:#89ffd9;border-color:#62caa7}
+#bank24 button span{display:block;overflow:hidden;text-overflow:ellipsis}
+#steps24{background:#0c1119;color:#86eac8;padding:10px;line-height:1.6;margin:10px 0;overflow-wrap:anywhere;font:13px monospace}
+@media(max-width:550px){#studio24{padding:10px}#studio24 #bank24{grid-template-columns:repeat(6,1fr)}}
+</style>
+<dialog id=studio24>
+<div class=line24><strong>演出機能</strong><button id=close24>閉じる</button></div>
+<p id=target24></p>
+<div class=line24><select id=kind24 style="width:auto"></select><button id=blink24>表・裏の点滅設定</button></div>
+<p id=why24></p>
+<label>候補　／　チャンネル番号をカンマ区切りで入力。＋で同時点灯する組を作成<input id=pool24 placeholder="4, 5, 3, 4+5"></label>
+<div class=line24 style="margin-top:8px"><button id=tab24>CH 1–24</button><button id=other24>CH 25–48</button><button id=from24>選択中の明かりから</button><button id=clear24>クリア</button></div>
+<div id=bank24></div>
+<div class=fields24>
+<label>切替間隔（秒）<input id=period24 type=number min=.01 max=10 step=.01></label>
+<label>点灯率（％）<input id=duty24 type=number min=1 max=100 step=1></label>
+<label>明るさ（％）<input id=power24 type=number min=1 max=100 step=1></label>
+<label>開始（秒）<input id=start24 type=number step=.01></label>
+<label>長さ（秒）<input id=len24 type=number min=.01 step=.01></label>
+<label>配置先<select id=lane24></select></label>
+</div>
+<div id=steps24></div>
+<div class=line24><button id=dice24>順番を引き直す</button><button id=edit24>選択を更新</button><button id=add24 class=primary>＋ 新規追加</button></div>
+</dialog>
+<script>
+document.title='LUMEN27 v24 — Lighting Control'
+const titles24=['ランダム（カラー）','ランダム（点灯順シャッフル）','センターアウト','交互点灯（奇数組・偶数組）','明滅','グラデーション','音圧連動（相対音量）','周波数連動']
+const desc24=['候補から毎回抽選。同じ色は連続しません。例　4,5,4+5 で赤・青・混色。','全候補を1回ずつ点灯し、次の周で再抽選。周の境目も重複なし。','入力順を舞台の左から右とみなし、中央から両端へ広げます。','入力した順の奇数番目と偶数番目を交互に点灯します。','全候補をまとめて滑らかに明滅。下限を上げると暗くなりすぎません。','入力順に次の色へ連続的に移行。点灯率100％で途切れずループ。','入力音源の強弱に合わせて全候補を調光。実測の音圧レベルではありません。','候補を低域・中域・高域の順に3組指定。境界は約220 Hzと2.5 kHz。']
+titles24.forEach((name,i)=>{for(let id of ['effect','pattern','kind24'])$(id).add(new Option(name,11+i))})
+let page24=0,seed24=1
+function gen24(q,j){
+ const a=q.groups24||[4,5,3].map(x=>[x]),n=a.length
+ function pick(i,k){let z=(q.seed|0)^Math.imul(i+1,0x9e3779b1)^Math.imul(k+3,0x85ebca6b);z=Math.imul(z^(z>>>16),0x7feb352d);z=Math.imul(z^(z>>>15),0x846ca68b);return ((z^(z>>>16))>>>0)/4294967296}
+ if(q.e===11){
+ if(n===2)return a[(j+(q.seed&1))%2]
+ let even=i=>Math.floor(pick(i,0)*n)
+ if(!(j%2))return a[even(j)]
+ let options=a.filter((_,i)=>i!==even(j-1)&&i!==even(j+1))
+ return options[Math.floor(pick(j,1)*options.length)]
+ }
+ if(q.e===12){
+ if(n===2)return a[(j+(q.seed&1))%2]
+ function order(r){let b=a.slice();for(let k=n-1;k>0;k--){let v=Math.floor(pick(r,k)*(k+1));[b[v],b[k]]=[b[k],b[v]]}return b}
+ let r=Math.floor(j/n),b=order(r)
+ if(r&&b[0]===order(r-1)[n-1])[b[0],b[1]]=[b[1],b[0]]
+ return b[j%n]
+ }
+ if(q.e===13){let k=j%Math.ceil(n/2);return [...new Set([...a[Math.floor((n-1)/2)-k],...a[Math.floor(n/2)+k]])]}
+ return a.filter((_,i)=>i%2===j%2).flat()
+}
+function ok24(a){return Array.isArray(a)&&a.length>=1&&a.length<=48&&a.every(g=>Array.isArray(g)&&g.length&&g.length<=48&&g.every(n=>Number.isInteger(n)&&n>=1&&n<=48))}
+const oldPreview24=previewOnly
+previewOnly=q=>q.e>=17?false:q.e>=11?(periodOf(q)/Math.max(1,q.ramp25||1)<.5||q.duty24<100&&periodOf(q)*Math.min(q.duty24,100-q.duty24)/Math.max(1,q.ramp25||1)<10):oldPreview24(q)||(q.e>=11&&(q.duty24<100&&periodOf(q)*Math.min(q.duty24,100-q.duty24)<10))
+const oldValues24=values
+values=(q,x)=>{
+ if(q.e<11||q.record)return oldValues24(q,x)
+ return calc25(q,previewOnly(q)?0:x)
+}
+function parse24(){return $('pool24').value.replaceAll('＋','+').trim().split(/[,、，]+/).map(x=>[...new Set(x.split('+').map(Number))].sort((a,b)=>a-b))}
+function render24(){
+ let a=parse24(),k=$('kind24').selectedIndex
+ $('why24').textContent=desc24[k];$('dice24').disabled=k>1
+ $('bank24').replaceChildren()
+ for(let i=1+page24;i<=24+page24;i++){
+ let b=document.createElement('button'),s=document.createElement('span');s.textContent=patch10[i-1]||'CH'+i;b.title=s.textContent;b.textContent=i;b.append(s)
+ let ns=$('pool24').value.split(/[,、，]/).map(x=>x.trim()).filter(Boolean)
+ if(a.some(g=>g.includes(i)))b.classList.add('active24')
+ b.onclick=()=>{$('pool24').value=(ns.includes(String(i))?ns.filter(x=>x!==String(i)):[...ns,i]).join(', ');render24()};$('bank24').append(b)
+ }
+ let q={e:11+k,groups24:a,seed:seed24,cycle:+$('period24').value,power24:+$('power24').value,duty24:+$('duty24').value,s:+$('start24').value,l:+$('len24').value}
+ read25(q)
+ let error=q.attack25+q.release25>100?'立上りと減衰の合計は100％以内です。':k===7&&a.length!==3?'低・中・高の3組を入力してください。':!ok24(a)||(![4,6].includes(k)&&a.length<2)||new Set(a.map(g=>g.join('+'))).size!==a.length?'異なる候補を2〜48組指定してください。':!Array.from($('studio24').querySelectorAll('input[type=number]')).every(x=>x.disabled||x.value&&x.validity.valid)||q.s< -pre||q.s+q.l>d+.000001?'秒数・割合・曲の範囲を確認してください。':''
+ $('steps24').textContent=error||(k>=4?((previewOnly(q)?'編集専用・高速設定　':'')+titles24[k]+'　'+a.map(g=>g.join('+')).join(' → ')):((previewOnly(q)?'編集専用・高速設定　':'')+'先頭12ステップ　'+Array.from({length:12},(_,i)=>gen24(q,i).join('+')).join(' → ')))
+ $('add24').disabled=!!error;$('edit24').disabled=!!error||!!cur.record
+ return error?null:q
+}
+function open24(k){
+ if(liveDest||sender||follow||cur.record&&view===1)return
+ pause();page24=0;let q=cur
+ $('target24').textContent='選択中　'+q.n+'　／　候補の色は実際の配線に依存します。'
+ $('kind24').selectedIndex=k??(q.e>=11?q.e-11:0);seed24=q.seed||Math.ceil(Math.random()*1000000)
+ $('pool24').value=(q.groups24||[...new Set(q.pool||[4,5,3])].map(i=>[i])).map(g=>g.join('+')).join(', ')
+ $('period24').value=round(Math.min(10,periodOf(q)));$('power24').value=q.power24||80;$('duty24').value=q.duty24||($('kind24').selectedIndex===1?70:100)
+ $('lane24').replaceChildren(...names.map(n=>new Option(n)));$('lane24').selectedIndex=q.r;fill25(q)
+ $('start24').value=round(q.s);$('len24').value=round(q.l);render24();$('studio24').showModal()
+}
+function commit24(add){
+ let part=render24();if(!part)return
+ let q={...cue(part.s,part.l,titles24[part.e-11],$('lane24').selectedIndex,[],3),...part,m:1}
+ if(!add){q={...cur,...part,r:q.r,v:blank(),m:1,n:cur.e>=11&&titles24.includes(cur.n)?q.n:cur.n};delete q.record;delete q.blink}
+ q.pool=[...new Set(q.groups24.flat())]
+ remember();if(add)cues.push(q);else cues[cues.indexOf(cur)]=q
+ cur=q;selected14=new Set([q]);anchor14=q;groupBack14=null;$('studio24').close();select(q);draw();seek(q.s);reveal();scheduleSave10()
+}
+$('studio24').oninput=()=>render24()
+act('tab24',()=>{page24=0;render24()});act('other24',()=>{page24=24;render24()})
+act('clear24',()=>{$('pool24').value='';render24()})
+act('from24',()=>{$('pool24').value=out(cur).map((v,i)=>v?i+1:null).filter(Boolean).join(', ');render24()})
+act('dice24',()=>{seed24=(seed24+1)>>>0;render24()})
+act('close24',()=>$('studio24').close());act('edit24',()=>commit24(false));act('add24',()=>commit24(true))
+act('blink24',()=>{$('studio24').close();openBlink()})
+act('blink',()=>open24());$('blink').textContent='演出機能'
+for(let id of ['effect','pattern']){let el=$(id),old=el.onchange;el.onchange=e=>{let k=el.selectedIndex;if(k<11)return old.call(el,e);el.selectedIndex=cur.e;open24(k-11)}}
+let originalCH24=$('palette').onclick
+act('palette',()=>cur.e>=11?open24():originalCH24())
+const descOld24=describe10
+describe10=q=>q.e>=11?titles24[q.e-11]+' / '+q.groups24.map(g=>g.join('+')).join(', ')+' / '+periodOf(q)+'秒':descOld24(q)
+</script><style>
+#meter25{width:min(95vw,520px);padding:18px;max-height:94dvh;overflow:auto}
+#meter25 label,#studio24 label{min-width:0}
+#meter25 .cols25,#extra25{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#meter25 input,#meter25 select,#meter25 button,#extra25 select,#extra25 input{min-width:0;width:100%;padding:7px}
+#meter25 p,#guide25{font-size:12px;line-height:1.6;color:#b8c9d1}
+#meter25 .tapResult{grid-column:1/-1}
+#extra25{margin:9px 0;grid-template-columns:repeat(3,minmax(0,1fr))}
+#studio24{max-height:94dvh;overflow:auto}
+#beatBar25{display:flex;gap:5px;align-items:center;justify-content:space-between;background:#15191e;border-block:1px solid #3d434b;padding:3px 7px;font-size:11px}
+#beatBar25 button,#beatBar25 select{padding:3px 7px;font-size:11px;height:27px}
+#counter25{font: bold 13px monospace;color:#85ead5;white-space:nowrap}
+#tracks .beatLabel25{pointer-events:none;position:absolute;top:23px;font:11px monospace;color:#93ecd6;white-space:nowrap;z-index:2}
+#tracks .lane .beatShade25{position:absolute;inset:0 0 0 108px;pointer-events:none}
+#tracks .lane:first-child .tag{z-index:4}
+@media(max-width:720px){#beatBar25{gap:2px;padding:2px;flex-wrap:wrap}#beatBar25 button,#beatBar25 select{font-size:10px;padding:2px 4px}#counter25{font-size:11px}#beatBar25 .wide25{display:none}#extra25{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<dialog id=meter25><h3>曲全体のテンポ</h3>
+<div class=cols25><label>BPM（四分音符）<input id=b25 type=number min=20 max=300 step=.01></label>
+<label>1小節の拍数<select id=bar25><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></label>
+<label>1小節目の頭（秒）<input type=number id=zero25 step=.01 min=-10></label>
+<label>拍の分割<select id=division25></select></label>
+<button id=use25>再生位置を1拍目に</button><button id=tap25 aria-describedby=tapMean25>テンポをタップ</button>
+<div class=tapResult><output class=tapMean id=tapMean25 for="tap25 b25"></output><button type=button id=tap25Reset title="計測履歴を消して測り直す">リセット</button></div>
+<label>移動先の小節<input id=toBar25 type=number step=1 min=1 value=1></label><label>拍（1から）<input id=toBeat25 type=number step=any min=1 value=1></label>
+</div>
+<p id=explain25></p><p>一定テンポの曲用。BPMを変えても既存の照明の時刻は維持します。「拍に整列」は選択したブロックの両端を最寄りの拍に合わせます。Alt＋ドラッグで自由移動。</p>
+<div class=cols25><button id=cancel25>閉じる</button><button id=goto25>設定して指定拍へ</button><button id=off25>秒のみに戻す</button><button class=primary id=apply25>全曲に適用</button></div></dialog>
+<script>
+document.title='LUMEN27 v27 — Lighting Control'
+const units25='<option value="4">4拍</option><option value="2">2拍</option><option value="1">1拍</option><option value=".5">1/2拍</option><option value=".3333333333333333">3連</option><option value=".25">1/4拍</option>'
+$('division25').innerHTML=units25
+$('arrange').insertAdjacentHTML('beforebegin','<div id=beatBar25><button id=open25>全曲BPM</button><output id=counter25></output><select id=divisionBar25><option value="0">秒に吸着</option>'+units25+'</select><button id=before25>‹ 拍</button><button id=after25>拍 ›</button><button id=align25>拍に整列</button><button id=studioBtn25>演出機能</button></div>')
+const resetMeterTaps=bindTapTempo('tap25','b25','tapMean25')
+function meterView25(){
+ $('open25').textContent='BPM '+bpm10+(beat25.on?' · '+beat25.bar+'/4':' 設定')
+ $('divisionBar25').value=beat25.on?String(beat25.unit):'0'
+ $('snap').disabled=beat25.on
+ let p=(t-beat25.zero)*bpm10/60,j=Math.floor(p+.000001)
+ $('counter25').textContent=!beat25.on?'OFF':j<0?'−'+Math.abs(j)+'拍':(Math.floor(j/beat25.bar)+1)+'小節 '+(j%beat25.bar+1)+'拍'
+}
+function lines25(){
+ meterView25()
+ let row=root14.children[0];if(!row)return
+ row.style.height=beat25.on?'42px':'27px'
+ root14.querySelectorAll('.beatLabel25,.beatShade25').forEach(x=>x.remove())
+ if(!beat25.on)return
+ let beat=60/bpm10,px=beat*scale,bar=beat25.bar,step=1
+ if(px<46)step=bar
+ if(!(px>0)||!Number.isFinite(px))return
+ while(step*px<46)step*=2
+ let left=Math.max(-pre,screenTime14(108)-step*beat),right=Math.min(d,screenTime14(timelineScroll14.clientWidth)+step*beat)
+ for(let i=Math.ceil((left-beat25.zero)/beat/step)*step;i<=(right-beat25.zero)/beat;i+=step){
+ let z=el11('span','beatLabel25',i<0?i+'拍':(Math.floor(i/bar)+1)+'.'+(i%bar+1));z.style.left=(110+px9(beat25.zero+i*beat))+'px';row.append(z)
+ }
+ for(let lane of root14.querySelectorAll('.lane')){
+ let shade=el11('div','beatShade25'),grad=[]
+ for(let [n,c] of [[bar,'#63e5c569'],[1,'#93dac83a'],[beat25.unit,'#d7fff61f']])if(n*px>=5)grad.push('repeating-linear-gradient(90deg,'+c+' 0 1px, transparent 1px '+(n*px)+'px)')
+ shade.style.backgroundImage=grad.join(',');shade.style.backgroundPositionX=px9(beat25.zero)+'px';lane.prepend(shade)
+ }
+}
+const ruler25=renderRuler14
+renderRuler14=()=>{ruler25();lines25()}
+timelineScroll14.addEventListener('scroll',lines25,{passive:true})
+const update25=update
+update=()=>{update25();if(!view)meterView25()}
+function commitTempo25(on,jump=false){
+ let bpm=+$('b25').value,zero=+$('zero25').value,bar=+$('bar25').value,unit=+$('division25').value
+ let b=+$('toBar25').value,a=+$('toBeat25').value,target=zero+((b-1)*bar+a-1)*60/bpm
+ if(on&&(!Number.isFinite(bpm)||bpm<20||bpm>300||!$('zero25').value||zero< -pre||zero>d||jump&&(!Number.isInteger(b)||b<1||a<1||a>=bar+1||target>d)))return $('explain25').textContent='BPM・1拍目・移動先を曲の範囲内で指定してください。'
+ remember();if(on){bpm10=bpm;$('bpm10').value=bpm;beat25={on,zero,bar,unit}}else beat25.on=false
+ $('meter25').close();draw();if(jump){seek(round(target));reveal()}scheduleSave10()
+}
+act('open25',()=>{if(!editAllowed21())return;pause();resetMeterTaps();$('b25').value=bpm10;$('zero25').value=beat25.zero;$('bar25').value=beat25.bar;$('division25').value=beat25.unit;$('explain25').textContent='イントロに無音があれば、最初の強拍に再生位置を合わせて「再生位置を1拍目に」を押します。';$('meter25').showModal()})
+
+act('use25',()=>$('zero25').value=round(t))
+act('apply25',()=>commitTempo25(true));act('goto25',()=>commitTempo25(true,true));act('off25',()=>commitTempo25(false));act('cancel25',()=>$('meter25').close())
+$('divisionBar25').onchange=e=>{if(!editAllowed21())return meterView25();remember();beat25.on=!!+e.target.value;if(beat25.on)beat25.unit=+e.target.value;draw();scheduleSave10()}
+for(let [id,k] of [['before25',-1],['after25',1]])act(id,()=>{pause();let u=60/bpm10*beat25.unit;seek(round(beat25.zero+(Math.round((t-beat25.zero)/u)+k)*u));reveal()})
+act('align25',()=>{if(!editAllowed21())return;pause();remember();beat25.on=true;for(let q of arr14()){let s=clamp10(snapTime25(q.s),-pre,d-.01),e=clamp10(snapTime25(q.s+q.l),s+.01,d);q.s=round(s);q.l=round(e-s)}draw();scheduleSave10()})
+act('studioBtn25',()=>{if(editAllowed21())open24()})
+for(let id of ['tap10','bpm10'])$(id).addEventListener(id==='tap10'?'click':'change',()=>{if(!view)renderRuler14()})
+$('studio24').querySelector('.fields24').insertAdjacentHTML('afterend','<div id=extra25><label>間隔の基準<select id=sync25><option value="0">秒</option>'+units25+'</select></label><label>速度変化<select id=ramp25><option value="1">一定</option><option value="2">アクセラ ×2</option><option value="4">アクセラ ×4</option><option value=".5">ディセラ ×0.5</option><option value=".25">ディセラ ×0.25</option></select></label><label>フェード曲線<select id=curve25><option>直線</option><option>S字</option><option>ゆっくり開始</option><option>ゆっくり終了</option></select></label><label>全体 IN 秒<input type=number min=0 step=.01 id=fi25></label><label>全体 OUT 秒<input type=number min=0 step=.01 id=fo25></label><label>各点灯の立上り %<input type=number min=0 max=100 id=attack25></label><label>各点灯の減衰 %<input type=number min=0 max=100 id=release25></label><label>音の感度 ×<input type=number min=.1 max=10 step=.1 id=gain25></label><label>明るさの下限 %<input type=number min=0 max=100 id=floor25></label></div><p id=guide25></p>')
+function fill25(q){
+ for(let [id,k,v] of [['sync25','beats25',0],['ramp25','ramp25',1],['fi25','fadeIn',0],['fo25','fadeOut',0],['attack25','attack25',0],['release25','release25',0],['gain25','gain25',1],['floor25','floor25',0]])$(id).value=q[k]??v
+ $('curve25').selectedIndex=q.curve25||0
+}
+function read25(q){
+ for(let [id,k] of [['sync25','beats25'],['ramp25','ramp25'],['fi25','fadeIn'],['fo25','fadeOut'],['attack25','attack25'],['release25','release25'],['gain25','gain25'],['floor25','floor25']])q[k]=+$(id).value
+ q.curve25=$('curve25').selectedIndex
+ let audioFx=q.e>=17
+ $('period24').disabled=!!q.beats25||audioFx
+ if(q.beats25)$('period24').value=round(periodOf(q))
+ for(let id of ['sync25','ramp25','attack25','release25','duty24'])$(id).disabled=audioFx
+ if(audioFx){q.ramp25=1;q.beats25=0}
+ $('guide25').textContent=audioFx?(audio25?'読込済み音源に追従。':'PCに音源を読み込んでください。')+' 音量は音源の相対値です。':bpm10+' BPM ・ 最初の間隔 '+periodOf(q).toFixed(3)+' 秒。立上り＋減衰は100%以内。'
+}
+function profile25(x,c){x=Math.max(0,Math.min(1,x));return [x,x*x*(3-2*x),x*x,1-(1-x)**2][c]??x}
+function calc25(q,x){
+ let v=blank(),a=q.groups24,n=a.length,k=q.ramp25||1,y=x+(q.sampleOffset21||0),p=periodOf(q)
+ let u=(y+(k-1)*x*x/(2*q.l))/p,j=Math.floor(u+1e-9),f=Math.max(0,u-j),c=q.curve25||0
+ let env=profile25(Math.min(1,q.fadeIn?x/q.fadeIn:1,q.fadeOut?(q.l-x)/q.fadeOut:1),c)
+ function set(g,z){for(let ch of g)v[ch-1]=Math.max(v[ch-1],z*q.power24*master[+(ch>24)]/100*env)}
+ let floor=(q.floor25||0)/100
+ if(q.e>=17){
+ if(!audio25)return v
+ let idx=Math.floor((q.s+x)*40)
+ if(idx<0||idx>=audio25[0].length)return v
+ a.forEach((g,i)=>{let r=audio25[q.e===17?0:1+i%3][idx];set(g,floor+(1-floor)*profile25(r*(q.gain25||1),c))});return v
+ }
+ let z=f*100/q.duty24
+ if(z>=1)return v
+ let gate=profile25(Math.min(1,q.attack25?z*100/q.attack25:1,q.release25?(1-z)*100/q.release25:1),c)
+ if(q.e===15)a.forEach(g=>set(g,gate*(floor+(1-floor)*profile25(Math.sin(Math.PI*z)**2,c))))
+ else if(q.e===16){let w=profile25(z,c);set(a[j%n],gate*(1-w));set(a[(j+1)%n],gate*w)}
+ else set(gen24(q,j),gate)
+ return v
+}
+function analyze25(buf){
+ const rate=buf.sampleRate,size=Math.ceil(buf.length*40/rate),res=Array.from({length:4},()=>new Float32Array(size))
+ let l=1-Math.exp(-2*Math.PI*220/rate),h=1-Math.exp(-2*Math.PI*2500/rate),channels=Math.min(buf.numberOfChannels,2)
+ for(let c=0;c<channels;c++){let x=buf.getChannelData(c),lo=0,hi=0
+ for(let j=0,i=0;j<size;j++){let e=Math.min(x.length,Math.round((j+1)*rate/40)),s=i,total=0,bass=0,mid=0,treble=0
+ for(;i<e;i++){let z=x[i];lo+=l*(z-lo);hi+=h*(z-hi);total+=z*z;bass+=lo*lo;mid+=(hi-lo)**2;treble+=(z-hi)**2}
+ let div=Math.max(1,e-s)*channels;res[0][j]+=total/div;res[1][j]+=bass/div;res[2][j]+=mid/div;res[3][j]+=treble/div
+ }}
+ for(let r of res){let peak=.0001,prev=0;for(let i=0;i<size;i++){let v=Math.sqrt(r[i]);prev+=(v-prev)*(v>prev?.35:.13);r[i]=prev;peak=Math.max(prev,peak)}for(let i=0;i<size;i++)r[i]/=peak}
+ return res
+}
+const before25=updateLabels10
+meterView25()
+</script>
 </html>
+
 
 
 
