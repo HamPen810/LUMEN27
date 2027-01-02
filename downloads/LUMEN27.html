@@ -708,8 +708,8 @@ function turn8(ticks,group=false){
  if(px<s.scrollLeft||px>s.scrollLeft+s.clientWidth-109)s.scrollLeft=px-(s.clientWidth-109)/2
  summary();display8();fxSync()
 }
-function angle8(e){
- let r=wheel8.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2
+function angle8(e,dial=wheel8){
+ let r=dial.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2
  return Math.hypot(x,y)<r.width*.13?null:Math.atan2(y,x)
 }
 wheel8.onpointerdown=e=>{
@@ -2763,7 +2763,7 @@ body[data-view13] #brand11 strong{display:block;line-height:0;max-width:151px;wi
 <header><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 120" role="img" aria-label="LUMEN27"><title>LUMEN27</title><g fill="#f7f7f8"><path d="M0 29h26v69h83v19H0z"/><path d="M131 29h26v45q0 24 38 24t38-24V29h26v47q0 44-64 44t-64-44z"/><path d="M292 29h30l45 52 45-52h30v88h-25V57l-40 46h-20l-40-46v60h-25z"/><path d="M475 29h116v19H475zm0 35h116v19H475zm0 34h116v19H475z"/><path d="M624 29h28l83 63V29h25v88h-27l-84-64v64h-25z"/><path d="M788 12q12-12 27-12 24 0 24 19 0 12-13 21l-17 12h31v13h-53V53l27-21q12-9 12-14 0-6-12-6-10 0-17 8zM850 1h50v12l-30 44h-16l31-43h-35z"/></g></svg><span>v23 · Public Preview</span></header>
 <h2 id="creatorTitle20">Creator</h2>
 <p>LUMEN27 は、舞台照明のシーン作成と音源に合わせたキュー編集・再生を行うPC向け照明操作ソフトです。</p>
-<dl><dt>開発</dt><dd>安田陸</dd><dt>開発支援</dt><dd>GRIT</dd><dt>ベース版</dt><dd>v26</dd><dt>バージョン</dt><dd>v27 / Public Preview</dd><dt>互換性</dt><dd>旧 Cue48 の台本JSONを読み込み可能</dd></dl>
+<dl><dt>開発</dt><dd>安田陸</dd><dt>開発支援</dt><dd>GRIT</dd><dt>ベース版</dt><dd>v27</dd><dt>バージョン</dt><dd>v28 / Public Preview</dd><dt>互換性</dt><dd>旧 Cue48 の台本JSONを読み込み可能</dd></dl>
 <h3>System architecture</h3>
 <div class="architecture20"><div><b>UI / Engine</b><small>HTML・CSS・JavaScript。48ch照明、キュー編集、タイムライン、JOG、演出をブラウザーで処理。</small></div><div><b>Audio</b><small>HTML Audio / Web Audio。ローカル音源の波形解析、時刻同期とPC音声出力。</small></div><div><b>Lighting I/O</b><small>対応ブラウザーのWeb MIDI・Web Serial。入力モニターと明示的な送信許可を分離。</small></div><div><b>Storage / CD bridge</b><small>JSON・CSV、IndexedDBとlocalStorage。任意のPython 3ローカルブリッジでTASCAM CD時刻を読取。</small></div></div>
 <p>公開版に個人の台本や音源は同梱していません。ネットワークに台本をアップロードする機能はありません。実機・設備ごとの接続は設備担当者と検証してください。正式な機材メーカー製ソフトではありません。</p>
@@ -2950,7 +2950,7 @@ body button:disabled{opacity:.4!important;box-shadow:none!important;cursor:not-a
 </style>
 <dialog id="home22" aria-labelledby="homeHeading22">
 <div class="homeFrame22">
- <div class="homeTop22"><div id="homeLogo22" aria-label="LUMEN27"></div><span class="homeVersion22">STAGE LIGHTING / V27</span></div>
+ <div class="homeTop22"><div id="homeLogo22" aria-label="LUMEN27"></div><span class="homeVersion22">STAGE LIGHTING / V28</span></div>
  <div class="homeHead22"><div><h1 id="homeHeading22">プロジェクト</h1><small>YOUR LIGHTING WORKSPACE</small></div><button id="homeBack22" hidden>作業中の台本へ戻る →</button></div>
  <div class="homeColumns22">
   <div class="homeCreate22"><h2>NEW PROJECT</h2><label for="homeName22">プロジェクト名</label><input id="homeName22" placeholder="無題の台本" maxlength="80" autocomplete="off">
@@ -3251,6 +3251,23 @@ const descOld24=describe10
 describe10=q=>q.e>=11?titles24[q.e-11]+' / '+q.groups24.map(g=>g.join('+')).join(', ')+' / '+periodOf(q)+'秒':descOld24(q)
 </script><style>
 #meter25{width:min(95vw,520px);padding:18px;max-height:94dvh;overflow:auto}
+#beatJog{position:relative;touch-action:none;cursor:grab;user-select:none;aspect-ratio:1;width:min(93%,26vh);border-radius:50%;background:repeating-conic-gradient(#99a6b6 0deg 0.85deg,transparent 0.85deg 3.6deg),#12171f;box-shadow:0 3px 7px #000,inset 0 0 0 1px #4b5564}
+#beatJog:active{cursor:grabbing}#beatJog:focus-visible{outline:2px solid var(--mint)}
+#beatJog:before{content:'';position:absolute;inset:6%;border-radius:50%;background:radial-gradient(circle,#1b222b 39%,#111820 40%,#424c57 42%,transparent 43%),repeating-radial-gradient(#272f39 0 2px,#303945 2px 4px);border:1px solid #77808b}
+#beatNeedle{position:absolute;inset:0;pointer-events:none}
+#beatNeedle:before{content:'';position:absolute;width:4%;height:22%;top:2%;left:48%;border-radius:8px;background:#75ffcb;box-shadow:0 0 9px #68ffc0}
+#beatJog span{position:absolute;inset:0;display:grid;place-items:center;color:#c6d0de;font:bold 11px monospace;pointer-events:none}
+
+#meter25 h3{margin:0 0 10px}
+#beatPosition{grid-column:1/-1;display:grid;grid-template-columns:86px 1fr;gap:12px;align-items:center;background:#15191e;padding:8px;border:1px solid #454b54;border-radius:5px}
+#beatJog{width:84px}
+#beatFields{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:6px}
+#beatFields .steps{display:flex;gap:4px;align-items:center}
+#beatFields .steps button{width:32px}
+#beatFields .steps select{width:80px}
+#beatFields #use25{grid-column:1/-1}
+#meter25 #zero25{color:#93ecd6;font:bold 15px Consolas,monospace}
+@media(max-width:470px){#beatFields{grid-template-columns:1fr}}
 #meter25 label,#studio24 label{min-width:0}
 #meter25 .cols25,#extra25{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
 #meter25 input,#meter25 select,#meter25 button,#extra25 select,#extra25 input{min-width:0;width:100%;padding:7px}
@@ -3269,16 +3286,23 @@ describe10=q=>q.e>=11?titles24[q.e-11]+' / '+q.groups24.map(g=>g.join('+')).join
 <dialog id=meter25><h3>曲全体のテンポ</h3>
 <div class=cols25><label>BPM（四分音符）<input id=b25 type=number min=20 max=300 step=.01></label>
 <label>1小節の拍数<select id=bar25><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></label>
-<label>1小節目の頭（秒）<input type=number id=zero25 step=.01 min=-10></label>
 <label>拍の分割<select id=division25></select></label>
-<button id=use25>再生位置を1拍目に</button><button id=tap25 aria-describedby=tapMean25>テンポをタップ</button>
+<button id=tap25 aria-describedby=tapMean25>テンポをタップ</button>
 <div class=tapResult><output class=tapMean id=tapMean25 for="tap25 b25"></output><button type=button id=tap25Reset title="計測履歴を消して測り直す">リセット</button></div>
+<div id=beatPosition>
+ <div id=beatJog tabindex=0 role=slider aria-label="1拍目の位置 JOG" title="回転ドラッグ・ホイール・矢印キーで調整"><div id=beatNeedle></div><span>JOG</span></div>
+ <div id=beatFields>
+  <label>1小節目の1拍目（秒）<input type=number id=zero25 step=.01 min=-10></label>
+  <div class=steps><button id=beatMinus aria-label="1拍目を早める">−</button><select id=beatStep aria-label="1拍目の調整幅"></select><button id=beatPlus aria-label="1拍目を遅らせる">＋</button></div>
+  <button id=use25>再生位置を1拍目に</button>
+ </div>
+</div>
 <label>移動先の小節<input id=toBar25 type=number step=1 min=1 value=1></label><label>拍（1から）<input id=toBeat25 type=number step=any min=1 value=1></label>
 </div>
 <p id=explain25></p><p>一定テンポの曲用。BPMを変えても既存の照明の時刻は維持します。「拍に整列」は選択したブロックの両端を最寄りの拍に合わせます。Alt＋ドラッグで自由移動。</p>
 <div class=cols25><button id=cancel25>閉じる</button><button id=goto25>設定して指定拍へ</button><button id=off25>秒のみに戻す</button><button class=primary id=apply25>全曲に適用</button></div></dialog>
 <script>
-document.title='LUMEN27 v27 — Lighting Control'
+document.title='LUMEN27 v28 — Lighting Control'
 const units25='<option value="4">4拍</option><option value="2">2拍</option><option value="1">1拍</option><option value=".5">1/2拍</option><option value=".3333333333333333">3連</option><option value=".25">1/4拍</option>'
 $('division25').innerHTML=units25
 $('arrange').insertAdjacentHTML('beforebegin','<div id=beatBar25><button id=open25>全曲BPM</button><output id=counter25></output><select id=divisionBar25><option value="0">秒に吸着</option>'+units25+'</select><button id=before25>‹ 拍</button><button id=after25>拍 ›</button><button id=align25>拍に整列</button><button id=studioBtn25>演出機能</button></div>')
@@ -3322,9 +3346,65 @@ function commitTempo25(on,jump=false){
  remember();if(on){bpm10=bpm;$('bpm10').value=bpm;beat25={on,zero,bar,unit}}else beat25.on=false
  $('meter25').close();draw();if(jump){seek(round(target));reveal()}scheduleSave10()
 }
-act('open25',()=>{if(!editAllowed21())return;pause();resetMeterTaps();$('b25').value=bpm10;$('zero25').value=beat25.zero;$('bar25').value=beat25.bar;$('division25').value=beat25.unit;$('explain25').textContent='イントロに無音があれば、最初の強拍に再生位置を合わせて「再生位置を1拍目に」を押します。';$('meter25').showModal()})
+act('open25',()=>{if(!editAllowed21())return;pause();resetMeterTaps();$('b25').value=bpm10;setBeatStart(beat25.zero);$('bar25').value=beat25.bar;$('division25').value=beat25.unit;$('explain25').textContent='JOGを時計回りに回すと1拍目が遅くなります。ホイール・矢印キーでも調整できます。';$('meter25').showModal()})
 
-act('use25',()=>$('zero25').value=round(t))
+const beatDial=$('beatJog'),beatStart=$('zero25'),beatStep=$('beatStep')
+beatStep.innerHTML=$('jStep').innerHTML
+function showBeatStart(){
+ const seconds=beatStart.valueAsNumber
+ if(!Number.isFinite(seconds))return
+ beatDial.setAttribute('aria-valuemin',-pre)
+ beatDial.setAttribute('aria-valuemax',d)
+ beatDial.setAttribute('aria-valuenow',seconds)
+ beatDial.setAttribute('aria-valuetext',seconds.toFixed(2)+'秒')
+ $('beatNeedle').style.transform='rotate('+Math.round(seconds*100)*3.6/Number(beatStep.value)+'deg)'
+}
+function setBeatStart(seconds){
+ const ticks=clamp10(Math.round(seconds*100),-pre*100,Math.floor(d*100+1e-8))
+ beatStart.value=(ticks/100).toFixed(2)
+ showBeatStart()
+}
+function shiftBeatStart(steps){
+ const seconds=Number.isFinite(beatStart.valueAsNumber)?beatStart.valueAsNumber:beat25.zero
+ setBeatStart(seconds+steps*Number(beatStep.value)/100)
+}
+beatStart.oninput=showBeatStart
+beatStep.onchange=showBeatStart
+act('use25',()=>setBeatStart(t))
+act('beatMinus',()=>shiftBeatStart(-1))
+act('beatPlus',()=>shiftBeatStart(1))
+let beatDrag=null
+beatDial.onpointerdown=e=>{
+ if(!e.isPrimary||e.button!==0)return
+ e.preventDefault()
+ beatDial.focus({preventScroll:true})
+ beatDial.setPointerCapture(e.pointerId)
+ beatDrag={id:e.pointerId,angle:angle8(e,beatDial),carry:0}
+}
+beatDial.onpointermove=e=>{
+ if(beatDrag?.id!==e.pointerId)return
+ const angle=angle8(e,beatDial),previous=beatDrag.angle
+ beatDrag.angle=angle
+ if(angle===null||previous===null)return
+ const delta=angle-previous
+ beatDrag.carry+=Math.atan2(Math.sin(delta),Math.cos(delta))*50/Math.PI
+ const steps=Math.round(beatDrag.carry)
+ beatDrag.carry-=steps
+ if(steps)shiftBeatStart(steps)
+}
+beatDial.onlostpointercapture=beatDial.onpointercancel=beatDial.onpointerup=()=>{beatDrag=null}
+beatDial.addEventListener('wheel',e=>{
+ if(!e.deltaY)return
+ e.preventDefault()
+ shiftBeatStart(-Math.sign(e.deltaY))
+},{passive:false})
+beatDial.onkeydown=e=>{
+ if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return
+ e.preventDefault()
+ e.stopPropagation()
+ shiftBeatStart(['ArrowRight','ArrowUp'].includes(e.key)?1:-1)
+}
+
 act('apply25',()=>commitTempo25(true));act('goto25',()=>commitTempo25(true,true));act('off25',()=>commitTempo25(false));act('cancel25',()=>$('meter25').close())
 $('divisionBar25').onchange=e=>{if(!editAllowed21())return meterView25();remember();beat25.on=!!+e.target.value;if(beat25.on)beat25.unit=+e.target.value;draw();scheduleSave10()}
 for(let [id,k] of [['before25',-1],['after25',1]])act(id,()=>{pause();let u=60/bpm10*beat25.unit;seek(round(beat25.zero+(Math.round((t-beat25.zero)/u)+k)*u));reveal()})
